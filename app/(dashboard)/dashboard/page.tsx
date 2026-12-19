@@ -13,10 +13,12 @@ import {
   getInboxCount,
   getRecentlyValuable,
   getRecommendedResources,
-  getSpotlightResource
+  getSpotlightResource,
 } from "@/lib/queries/resources"
+import { DashboardHeader } from "@/components/dashboard/dashboard-header"
+import { DashboardHeaderSkeleton } from "@/components/dashboard/dashboard-header-skeleton"
+import { DashboardBodySkeleton } from "@/components/dashboard/dashboard-body-skeleton"
 import { WorkspaceBento } from "@/components/dashboard/workspace-bento"
-import DashboardLoading from "./loading"
 
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -33,13 +35,16 @@ async function getUnreadNotificationsCount(userId: string) {
   })
 }
 
-async function WorkspaceDashboardBody({
-  userId,
-  userName,
-}: {
-  userId: string
-  userName: string
-}) {
+/**
+ * Per-session App Shell header: depends only on `requireAuth()` (private-cached session),
+ * so it resolves immediately without waiting on dashboard data queries.
+ */
+async function DashboardHeaderSection() {
+  const session = await requireAuth()
+  return <DashboardHeader userName={session.user.name || "Developer"} />
+}
+
+async function WorkspaceDashboardBody({ userId }: { userId: string }) {
   "use cache"
   cacheLife("minutes")
   cacheTag(`dashboard-body-${userId}`)
@@ -96,7 +101,6 @@ async function WorkspaceDashboardBody({
 
   return (
     <WorkspaceBento
-      userName={userName}
       resourcesCount={stats.resources}
       categoriesCount={stats.categories}
       favoritesCount={favorites.resources.length}
@@ -117,22 +121,23 @@ async function WorkspaceDashboardBody({
   )
 }
 
-async function DashboardDataSection() {
+async function DashboardBodySection() {
   const session = await requireAuth()
-  return (
-    <WorkspaceDashboardBody
-      userId={session.user.id}
-      userName={session.user.name || "Developer"}
-    />
-  )
+  return <WorkspaceDashboardBody userId={session.user.id} />
 }
 
 export default function DashboardPage() {
   return (
     <div className="@container/main flex flex-1 flex-col gap-6 pb-2">
-      <Suspense fallback={<DashboardLoading />}>
-        <DashboardDataSection />
-      </Suspense>
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-5 select-none lg:px-6">
+        <Suspense fallback={<DashboardHeaderSkeleton />}>
+          <DashboardHeaderSection />
+        </Suspense>
+
+        <Suspense fallback={<DashboardBodySkeleton />}>
+          <DashboardBodySection />
+        </Suspense>
+      </div>
     </div>
   )
 }
