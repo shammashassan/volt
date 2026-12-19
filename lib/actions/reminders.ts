@@ -3,7 +3,7 @@
 import { ReminderRepository } from '../repositories/reminder.repository';
 import { Reminder, ReminderStatus, ReminderPriority, ReminderAttachment } from '@/types/reminder';
 import { getSessionUser, getErrorMessage } from '@/lib/auth-utils';
-import { updateTag, revalidatePath } from 'next/cache';
+import { updateTag } from 'next/cache';
 import { parseReminderText } from '@/lib/utils/parser';
 import { ReminderService } from '@/lib/services/reminder.service';
 
@@ -42,11 +42,8 @@ export async function createReminderAction(payload: {
       attachments: payload.attachments || []
     });
 
-    updateTag('reminders');
     updateTag(`reminders-${user.id}`);
     updateTag(`dashboard-body-${user.id}`);
-    revalidatePath('/reminders');
-    revalidatePath('/dashboard');
     return { success: true, data: JSON.parse(JSON.stringify(reminder)) as Reminder };
   } catch (err) {
     return { success: false, error: getErrorMessage(err) };
@@ -67,11 +64,8 @@ export async function createReminderFromTextAction(text: string, priority: Remin
       attachments: attachments || []
     });
 
-    updateTag('reminders');
     updateTag(`reminders-${user.id}`);
     updateTag(`dashboard-body-${user.id}`);
-    revalidatePath('/reminders');
-    revalidatePath('/dashboard');
     return { success: true, data: JSON.parse(JSON.stringify(reminder)) as Reminder };
   } catch (err) {
     return { success: false, error: getErrorMessage(err) };
@@ -86,11 +80,8 @@ export async function updateReminderAction(id: string, updates: Partial<Reminder
       ...(updates.triggerAt ? { triggerAt: new Date(updates.triggerAt) } : {})
     });
 
-    updateTag('reminders');
     updateTag(`reminders-${user.id}`);
     updateTag(`dashboard-body-${user.id}`);
-    revalidatePath('/reminders');
-    revalidatePath('/dashboard');
     return { success: true, data: JSON.parse(JSON.stringify(reminder)) as Reminder };
   } catch (err) {
     return { success: false, error: getErrorMessage(err) };
@@ -102,11 +93,8 @@ export async function deleteReminderAction(id: string) {
     const user = await getSessionUser();
     const success = await ReminderService.deleteReminder(id, user.id);
 
-    updateTag('reminders');
     updateTag(`reminders-${user.id}`);
     updateTag(`dashboard-body-${user.id}`);
-    revalidatePath('/reminders');
-    revalidatePath('/dashboard');
     return { success: true, data: success };
   } catch (err) {
     return { success: false, error: getErrorMessage(err) };
@@ -120,12 +108,9 @@ export async function completeReminderAction(id: string) {
       status: 'completed',
     });
 
-    updateTag('reminders');
     updateTag(`reminders-${user.id}`);
     updateTag(`dashboard-body-${user.id}`);
-    revalidatePath('/reminders');
-    revalidatePath('/notifications');
-    revalidatePath('/dashboard');
+    updateTag(`notifications-${user.id}`);
     return { success: true, data: JSON.parse(JSON.stringify(reminder)) as Reminder };
   } catch (err) {
     return { success: false, error: getErrorMessage(err) };

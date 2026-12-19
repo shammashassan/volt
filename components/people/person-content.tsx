@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge"
 import { ResourceCard } from "@/components/resources/resource-card"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useRouter } from "next/navigation"
+import Link from "next/link"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyMedia } from "@/components/ui/empty"
@@ -199,7 +200,8 @@ export function PersonContent({ person, resources, notes }: PersonContentProps) 
               variant="ghost"
               size="sm"
               className="-ml-2 self-start"
-              onClick={() => router.push("/people")}
+              render={<Link href="/people" />}
+              nativeButton={false}
             >
               <ArrowLeft data-icon="inline-start" />
               <span>Back to People</span>

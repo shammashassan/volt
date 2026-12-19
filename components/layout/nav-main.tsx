@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { ChevronRight, type LucideIcon } from "lucide-react"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import {
@@ -40,8 +41,21 @@ export function NavMain({
   className?: string
 }) {
   const { state, setOpen, isMobile, setOpenMobile } = useSidebar()
+  const router = useRouter()
   const isCollapsed = state === "collapsed"
   const [openGroups, setOpenGroups] = React.useState<Record<string, boolean>>({})
+  const prefetchedGroupsRef = React.useRef<Set<string>>(new Set())
+
+  const prefetchGroup = React.useCallback(
+    (title: string, subItems: NavSubItem[]) => {
+      if (prefetchedGroupsRef.current.has(title)) return
+      prefetchedGroupsRef.current.add(title)
+      for (const subItem of subItems) {
+        router.prefetch(subItem.url)
+      }
+    },
+    [router]
+  )
 
   const handleLinkClick = React.useCallback(() => {
     if (isMobile) {
@@ -76,6 +90,8 @@ export function NavMain({
                         tooltip={item.title}
                         isActive={isGroupActive}
                         className="group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:[&>span]:hidden"
+                        onMouseEnter={() => prefetchGroup(item.title, item.items!)}
+                        onFocus={() => prefetchGroup(item.title, item.items!)}
                         onClick={() => {
                           if (isCollapsed) {
                             setOpen(true)
@@ -92,7 +108,7 @@ export function NavMain({
                       </SidebarMenuButton>
                     }
                   />
-                  <CollapsibleContent>
+                  <CollapsibleContent keepMounted>
                     <SidebarMenuSub>
                       {item.items.map((subItem) => (
                         <SidebarMenuSubItem key={subItem.title}>

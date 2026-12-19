@@ -1,15 +1,16 @@
 import { getDb } from '@/lib/db';
-import { cacheTag } from 'next/cache';
+import { cacheLife, cacheTag } from 'next/cache';
 import { Reminder } from '@/types/reminder';
 
 /**
  * Cached RSC data-fetcher for a user's reminders.
- * Tagged with 'reminders' so revalidateTag('reminders') in server actions
- * instantly busts this cache — no client reload needed.
+ * Tagged with `reminders-${userId}` so `updateTag(...)` in server actions
+ * instantly busts only that user's cache.
  */
 export async function getCachedReminders(userId: string): Promise<Reminder[]> {
   'use cache';
-  cacheTag('reminders', `reminders-${userId}`);
+  cacheTag(`reminders-${userId}`);
+  cacheLife('minutes');
 
   const db = await getDb();
   const items = await db

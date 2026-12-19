@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth"
+import { after } from "next/server"
 import { mongodbAdapter } from "better-auth/adapters/mongodb"
 import { nextCookies } from "better-auth/next-js"
 import { username } from "better-auth/plugins/username"
@@ -182,7 +183,7 @@ export const auth = betterAuth({
 
   rateLimit: {
     enabled: true,
-    storage: "memory",
+    storage: "database",
     customRules: {
       "/get-session": false,
       "/api/auth/get-session": false,
@@ -195,6 +196,13 @@ export const auth = betterAuth({
   advanced: {
     useSecureCookies: process.env.NODE_ENV === "production",
     ipAddress: { ipAddressHeaders: ["x-forwarded-for", "x-real-ip"], disableIpTracking: false },
+    backgroundTasks: {
+      handler: (promise) => {
+        after(async () => {
+          await promise
+        })
+      },
+    },
   },
 
   trustedOrigins: [

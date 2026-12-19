@@ -129,7 +129,7 @@ export function CategoriesContent({
       await toast.promise(
         (async () => {
           if (isEditing) {
-            const data: Record<string, any> = {
+            const data: Record<string, FormDataEntryValue | number | null> = {
               name: formData.get("name"),
               description: formData.get("description"),
               icon: formData.get("icon"),
@@ -221,7 +221,7 @@ export function CategoriesContent({
       await toast.promise(
         (async () => {
           if (isEditing) {
-            const data: Record<string, any> = {
+            const data: Record<string, FormDataEntryValue | number | null> = {
               name: formData.get("name"),
               description: formData.get("description"),
               icon: formData.get("icon"),

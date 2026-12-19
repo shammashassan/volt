@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath, updateTag } from "next/cache";
+import { updateTag } from "next/cache";
 import clientPromise from "../mongodb";
 import { ObjectId } from "mongodb";
 import { PersonType } from "@/types";
@@ -39,8 +39,6 @@ export async function addPersonAction(data: {
       entityId: result.insertedId.toString()
     });
 
-    revalidatePath("/people");
-    updateTag("people");
     updateTag(`people-${user.id}`);
     updateTag(`dashboard-body-${user.id}`);
     updateTag(`dashboard-stats-${user.id}`);
@@ -61,10 +59,11 @@ export async function updatePersonAction(id: string, data: Record<string, unknow
 
     const query = ObjectId.isValid(id) ? { _id: new ObjectId(id), userId: user.id } : { id, userId: user.id };
 
-    await db.collection("people").updateOne(query, { $set: updateData });
-
-    // Fetch the updated person to update Search Index
-    const updated = await db.collection("people").findOne(query);
+    const updated = await db.collection("people").findOneAndUpdate(
+      query,
+      { $set: updateData },
+      { returnDocument: "after" }
+    );
     if (updated) {
       await searchIndexRepo.upsert({
         userId: user.id,
@@ -75,8 +74,6 @@ export async function updatePersonAction(id: string, data: Record<string, unknow
       });
     }
 
-    revalidatePath("/people");
-    updateTag("people");
     updateTag(`people-${user.id}`);
     updateTag(`dashboard-body-${user.id}`);
     updateTag(`dashboard-stats-${user.id}`);
@@ -99,8 +96,6 @@ export async function deletePersonAction(id: string) {
     // Remove from Search Index
     await searchIndexRepo.remove(id);
 
-    revalidatePath("/people");
-    updateTag("people");
     updateTag(`people-${user.id}`);
     updateTag(`dashboard-body-${user.id}`);
     updateTag(`dashboard-stats-${user.id}`);

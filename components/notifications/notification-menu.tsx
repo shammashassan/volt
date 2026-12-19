@@ -307,7 +307,8 @@ export function NotificationMenu() {
             variant="ghost"
             size="sm"
             className="w-full"
-            onClick={() => router.push("/notifications")}
+            render={<Link href="/notifications" />}
+            nativeButton={false}
           >
             View all notifications
           </Button>

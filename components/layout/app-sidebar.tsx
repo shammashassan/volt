@@ -17,7 +17,7 @@ import {
 
 import { NavMain } from "@/components/layout/nav-main"
 import { NavSecondary } from "@/components/layout/nav-secondary"
-import { NavUser } from "@/components/layout/nav-user"
+import { NavUser, type NavUserData } from "@/components/layout/nav-user"
 import {
   Sidebar,
   SidebarContent,
@@ -41,6 +41,7 @@ import { LogoMark } from "../brand/logo-mark"
 interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
   initialCategories?: Category[]
   initialCollections?: Collection[]
+  initialUser?: NavUserData | null
 }
 
 function SidebarNavFallback() {
@@ -128,9 +129,11 @@ function SidebarNavFallback() {
 function SidebarNavContent({
   initialCategories,
   initialCollections,
+  initialUser,
 }: {
   initialCategories?: Category[]
   initialCollections?: Collection[]
+  initialUser?: NavUserData | null
 }) {
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -152,7 +155,7 @@ function SidebarNavContent({
     setIsMounted(true)
   }, [])
 
-  const user = session?.user as { role?: string } | undefined
+  const user = (session?.user ?? initialUser) as { role?: string | null } | undefined
   const isAdmin = user?.role === "admin"
 
   useEffect(() => {
@@ -302,14 +305,14 @@ function SidebarNavContent({
       )}
       <NavMain items={typesItems} label="Types" />
 
-      {isMounted && adminItems.length > 0 && (
+      {(isMounted || Boolean(initialUser)) && adminItems.length > 0 && (
         <NavSecondary items={adminItems} label="Admin" className="mt-auto" />
       )}
     </>
   )
 }
 
-export function AppSidebar({ initialCategories, initialCollections, ...props }: AppSidebarProps) {
+export function AppSidebar({ initialCategories, initialCollections, initialUser, ...props }: AppSidebarProps) {
   return (
     <Sidebar
       variant="inset"
@@ -338,12 +341,13 @@ export function AppSidebar({ initialCategories, initialCollections, ...props }: 
           <SidebarNavContent
             initialCategories={initialCategories}
             initialCollections={initialCollections}
+            initialUser={initialUser}
           />
         </React.Suspense>
       </SidebarContent>
 
       <SidebarFooter>
-        <NavUser />
+        <NavUser initialUser={initialUser} />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

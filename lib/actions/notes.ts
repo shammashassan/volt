@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath, updateTag } from "next/cache";
+import { updateTag } from "next/cache";
 import clientPromise from "../mongodb";
 import { ObjectId } from "mongodb";
 import { getSessionUser, getErrorMessage } from "../auth-utils";
@@ -42,8 +42,6 @@ export async function addNoteAction(data: {
       entityId: result.insertedId.toString()
     });
 
-    revalidatePath("/notes");
-    updateTag("notes");
     updateTag(`notes-${user.id}`);
     updateTag(`dashboard-body-${user.id}`);
     updateTag(`dashboard-stats-${user.id}`);
@@ -64,10 +62,11 @@ export async function updateNoteAction(id: string, data: Record<string, unknown>
 
     const query = ObjectId.isValid(id) ? { _id: new ObjectId(id), userId: user.id } : { id, userId: user.id };
 
-    await db.collection("notes").updateOne(query, { $set: updateData });
-
-    // Fetch the updated note to update Search Index
-    const updatedNote = await db.collection("notes").findOne(query);
+    const updatedNote = await db.collection("notes").findOneAndUpdate(
+      query,
+      { $set: updateData },
+      { returnDocument: "after" }
+    );
     if (updatedNote) {
       await searchIndexRepo.upsert({
         userId: user.id,
@@ -78,8 +77,6 @@ export async function updateNoteAction(id: string, data: Record<string, unknown>
       });
     }
 
-    revalidatePath("/notes");
-    updateTag("notes");
     updateTag(`notes-${user.id}`);
     updateTag(`dashboard-body-${user.id}`);
     updateTag(`dashboard-stats-${user.id}`);
@@ -102,8 +99,6 @@ export async function deleteNoteAction(id: string) {
     // Remove from Search Index
     await searchIndexRepo.remove(id);
 
-    revalidatePath("/notes");
-    updateTag("notes");
     updateTag(`notes-${user.id}`);
     updateTag(`dashboard-body-${user.id}`);
     updateTag(`dashboard-stats-${user.id}`);

@@ -91,7 +91,7 @@ export function WatchlistCard({ item, onUpdateStatus, onUpdateRating, onDelete }
           </div>
 
           {/* Gradient scrim */}
-          <div className="absolute inset-x-0 bottom-0 h-[75%] bg-gradient-to-t from-black/95 via-black/60 to-transparent rounded-b-xl pointer-events-none" />
+          <div className="absolute inset-x-0 bottom-0 h-[75%] bg-linear-to-t from-black/95 via-black/60 to-transparent rounded-b-xl pointer-events-none" />
 
           {/* Bottom content */}
           <div className="relative z-10 p-3 space-y-1.5">

@@ -75,6 +75,22 @@ interface SimulationLink {
   type: string;
 }
 
+const NODE_TYPE_TEXT_COLOR: Record<string, string> = {
+  category: "text-emerald-600 dark:text-emerald-400",
+  project: "text-violet-600 dark:text-violet-400",
+  person: "text-rose-600 dark:text-rose-400",
+  note: "text-amber-600 dark:text-amber-400",
+  resource: "text-blue-600 dark:text-blue-400",
+}
+
+const NODE_TYPE_BG_COLOR: Record<string, string> = {
+  category: "bg-emerald-600 dark:bg-emerald-400",
+  project: "bg-violet-600 dark:bg-violet-400",
+  person: "bg-rose-600 dark:bg-rose-400",
+  note: "bg-amber-600 dark:bg-amber-400",
+  resource: "bg-blue-600 dark:bg-blue-400",
+}
+
 const TYPE_ICONS = {
   category: Layers,
   project: FolderKanban,
@@ -167,6 +183,39 @@ export function GraphView({ data }: { data: GraphData }) {
   const [isTouchDevice, setIsTouchDevice] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
 
+  const tooltipRef = useRef<HTMLDivElement>(null)
+
+  // Ref-based coordinate & animation state (to avoid React re-render lag during ticks)
+  const stateRef = useRef<{
+    nodes: SimulationNode[];
+    links: SimulationLink[];
+    transform: { x: number; y: number; scale: number };
+    draggedNodeIndex: number | null;
+    isPanning: boolean;
+    panStart: { x: number; y: number };
+    mousePos: { x: number; y: number };
+    width: number;
+    height: number;
+    alpha: number; // Simulation cooling parameter
+    hoveredNode: SimulationNode | null;
+    dragStartPos: { x: number; y: number };
+    hasDragged: boolean;
+  }>({
+    nodes: [],
+    links: [],
+    transform: { x: 0, y: 0, scale: 1 },
+    draggedNodeIndex: null,
+    isPanning: false,
+    panStart: { x: 0, y: 0 },
+    mousePos: { x: 0, y: 0 },
+    width: 800,
+    height: 600,
+    alpha: 1.0,
+    hoveredNode: null,
+    dragStartPos: { x: 0, y: 0 },
+    hasDragged: false,
+  })
+
   const handleResetSimulation = () => {
     const state = stateRef.current
     state.nodes.forEach((n, i) => {
@@ -215,38 +264,6 @@ export function GraphView({ data }: { data: GraphData }) {
     return () => clearTimeout(timer)
   }, [])
 
-  const tooltipRef = useRef<HTMLDivElement>(null)
-
-  // Ref-based coordinate & animation state (to avoid React re-render lag during ticks)
-  const stateRef = useRef<{
-    nodes: SimulationNode[];
-    links: SimulationLink[];
-    transform: { x: number; y: number; scale: number };
-    draggedNodeIndex: number | null;
-    isPanning: boolean;
-    panStart: { x: number; y: number };
-    mousePos: { x: number; y: number };
-    width: number;
-    height: number;
-    alpha: number; // Simulation cooling parameter
-    hoveredNode: SimulationNode | null;
-    dragStartPos: { x: number; y: number };
-    hasDragged: boolean;
-  }>({
-    nodes: [],
-    links: [],
-    transform: { x: 0, y: 0, scale: 1 },
-    draggedNodeIndex: null,
-    isPanning: false,
-    panStart: { x: 0, y: 0 },
-    mousePos: { x: 0, y: 0 },
-    width: 800,
-    height: 600,
-    alpha: 1.0,
-    hoveredNode: null,
-    dragStartPos: { x: 0, y: 0 },
-    hasDragged: false,
-  })
 
   // Coordinate conversion from Screen to World space
   function screenToWorld(screenX: number, screenY: number) {
@@ -1101,7 +1118,7 @@ export function GraphView({ data }: { data: GraphData }) {
                             />
                           }
                         >
-                          <Icon className="size-3.5" style={{ color: color }} />
+                          <Icon className={cn("size-3.5", NODE_TYPE_TEXT_COLOR[type] ?? NODE_TYPE_TEXT_COLOR.note)} />
                         </TooltipTrigger>
                         <TooltipContent side="bottom">
                           {typeConfig.label} ({activeCount} nodes)
@@ -1292,18 +1309,14 @@ export function GraphView({ data }: { data: GraphData }) {
       {/* Dynamic Screen Tooltip / Virtual Hover Card (Fixed Viewport-positioned) */}
       <div
         ref={tooltipRef}
-        style={{ display: "none", position: "fixed", transform: "translate(-50%, -100%)" }}
-        className="z-50 pointer-events-none bg-popover/90 backdrop-blur-md text-popover-foreground rounded-xl border shadow-lg p-3.5 w-64 flex flex-col gap-1.5 animate-in fade-in zoom-in-95 duration-150"
+        className="hidden fixed -translate-x-1/2 -translate-y-full z-50 pointer-events-none bg-popover/90 backdrop-blur-md text-popover-foreground rounded-xl border shadow-lg p-3.5 w-64 flex-col gap-1.5 animate-in fade-in zoom-in-95 duration-150"
       >
         {hoveredNode && tooltipTypeConfig && (
           <>
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span
-                  className="size-2 rounded-full"
-                  style={{
-                    backgroundColor: tooltipTypeConfig.color,
-                  }}
+                  className={cn("size-2 rounded-full", NODE_TYPE_BG_COLOR[hoveredNode.type] ?? NODE_TYPE_BG_COLOR.note)}
                 />
                 <span className="text-[10px] uppercase font-mono tracking-wider text-muted-foreground">
                   {tooltipTypeConfig.label}

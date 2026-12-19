@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath, updateTag } from "next/cache";
+import { updateTag } from "next/cache";
 import clientPromise from "../mongodb";
 import { ObjectId } from "mongodb";
 import { ProjectStatus } from "@/types";
@@ -39,8 +39,6 @@ export async function addProjectAction(data: {
       entityId: result.insertedId.toString()
     });
 
-    revalidatePath("/projects");
-    updateTag("projects");
     updateTag(`projects-${user.id}`);
     updateTag(`dashboard-body-${user.id}`);
     updateTag(`dashboard-stats-${user.id}`);
@@ -61,10 +59,11 @@ export async function updateProjectAction(id: string, data: Record<string, unkno
 
     const query = ObjectId.isValid(id) ? { _id: new ObjectId(id), userId: user.id } : { id, userId: user.id };
 
-    await db.collection("projects").updateOne(query, { $set: updateData });
-
-    // Fetch the updated project to update Search Index
-    const updated = await db.collection("projects").findOne(query);
+    const updated = await db.collection("projects").findOneAndUpdate(
+      query,
+      { $set: updateData },
+      { returnDocument: "after" }
+    );
     if (updated) {
       await searchIndexRepo.upsert({
         userId: user.id,
@@ -75,8 +74,6 @@ export async function updateProjectAction(id: string, data: Record<string, unkno
       });
     }
 
-    revalidatePath("/projects");
-    updateTag("projects");
     updateTag(`projects-${user.id}`);
     updateTag(`dashboard-body-${user.id}`);
     updateTag(`dashboard-stats-${user.id}`);
@@ -99,8 +96,6 @@ export async function deleteProjectAction(id: string) {
     // Remove from Search Index
     await searchIndexRepo.remove(id);
 
-    revalidatePath("/projects");
-    updateTag("projects");
     updateTag(`projects-${user.id}`);
     updateTag(`dashboard-body-${user.id}`);
     updateTag(`dashboard-stats-${user.id}`);

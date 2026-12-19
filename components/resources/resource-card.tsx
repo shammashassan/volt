@@ -283,7 +283,7 @@ const ResourceCardOverlay = React.memo(function ResourceCardOverlay<
           {onDelete && (
             <button
               onClick={handleDeleteClick}
-              className="flex h-8 w-8 has-hover:h-7 has-hover:w-7 items-center justify-center rounded-lg bg-destructive/80 hover:bg-destructive border border-destructive/20 backdrop-blur-xs text-destructive-foreground transition-all shadow-xs "
+              className="flex h-8 w-8 has-hover:h-7 has-hover:w-7 items-center justify-center rounded-lg bg-destructive/80 hover:bg-destructive border border-destructive/20 backdrop-blur-xs text-white transition-all shadow-xs "
               title="Delete Resource"
               aria-label="Delete Resource"
             >
@@ -347,7 +347,7 @@ const ResourceCardComponent = function ResourceCardComponent<
 
   const fallbackCard = (
     <div className={cn(
-      "absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br text-white font-bold p-4 select-none",
+      "absolute inset-0 flex flex-col items-center justify-center bg-linear-to-br text-white font-bold p-4 select-none",
       getGradient(resource.title)
     )}>
       {/* Icon in top-left */}

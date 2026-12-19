@@ -27,7 +27,14 @@ import { EllipsisVerticalIcon, BellIcon, SettingsIcon, LogOutIcon } from "lucide
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 
-export function NavUser() {
+export interface NavUserData {
+  name: string
+  email: string
+  image?: string | null
+  role?: string | null
+}
+
+export function NavUser({ initialUser }: { initialUser?: NavUserData | null }) {
   const { isMobile } = useSidebar()
   const { data: session } = authClient.useSession()
   const router = useRouter()
@@ -37,9 +44,9 @@ export function NavUser() {
     setMounted(true)
   }, [])
 
-  const user = session?.user
+  const user = session?.user ?? initialUser
 
-  if (!mounted || !user) return <div className="h-12" />
+  if (!user || (!initialUser && !mounted)) return <div className="h-12" />
 
   const handleLogout = async () => {
     await authClient.signOut({

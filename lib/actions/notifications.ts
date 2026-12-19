@@ -3,7 +3,7 @@
 import { NotificationRepository } from '@/lib/repositories/notification.repository';
 import { Notification } from '@/types/notification';
 import { getSessionUser, getErrorMessage } from '@/lib/auth-utils';
-import { updateTag, revalidatePath } from 'next/cache';
+import { updateTag } from 'next/cache';
 import { syncUserAlerts } from '@/lib/services/notification-sync.service';
 
 const repo = new NotificationRepository();
@@ -35,10 +35,8 @@ export async function markNotificationReadAction(id: string) {
     const user = await getSessionUser();
     const success = await repo.markRead(id, user.id);
 
-    updateTag('notifications');
     updateTag(`notifications-${user.id}`);
     updateTag(`dashboard-body-${user.id}`);
-    revalidatePath('/notifications');
     return { success: true, data: success };
   } catch (err) {
     return { success: false, error: getErrorMessage(err) };
@@ -50,10 +48,8 @@ export async function markNotificationUnreadAction(id: string) {
     const user = await getSessionUser();
     const success = await repo.markUnread(id, user.id);
 
-    updateTag('notifications');
     updateTag(`notifications-${user.id}`);
     updateTag(`dashboard-body-${user.id}`);
-    revalidatePath('/notifications');
     return { success: true, data: success };
   } catch (err) {
     return { success: false, error: getErrorMessage(err) };
@@ -65,10 +61,8 @@ export async function markAllNotificationsReadAction() {
     const user = await getSessionUser();
     const success = await repo.markAllRead(user.id);
 
-    updateTag('notifications');
     updateTag(`notifications-${user.id}`);
     updateTag(`dashboard-body-${user.id}`);
-    revalidatePath('/notifications');
     return { success: true, data: success };
   } catch (err) {
     return { success: false, error: getErrorMessage(err) };
@@ -80,11 +74,8 @@ export async function clearReadNotificationsAction() {
     const user = await getSessionUser();
     const success = await repo.clearAllRead(user.id);
 
-    updateTag('notifications');
     updateTag(`notifications-${user.id}`);
     updateTag(`dashboard-body-${user.id}`);
-    revalidatePath('/notifications');
-    revalidatePath('/dashboard');
     return { success: true, data: success };
   } catch (err) {
     return { success: false, error: getErrorMessage(err) };
@@ -96,11 +87,8 @@ export async function clearAllNotificationsAction() {
     const user = await getSessionUser();
     const success = await repo.clearAll(user.id);
 
-    updateTag('notifications');
     updateTag(`notifications-${user.id}`);
     updateTag(`dashboard-body-${user.id}`);
-    revalidatePath('/notifications');
-    revalidatePath('/dashboard');
     return { success: true, data: success };
   } catch (err) {
     return { success: false, error: getErrorMessage(err) };
@@ -112,10 +100,8 @@ export async function archiveNotificationAction(id: string) {
     const user = await getSessionUser();
     const success = await repo.archive(id, user.id);
 
-    updateTag('notifications');
     updateTag(`notifications-${user.id}`);
     updateTag(`dashboard-body-${user.id}`);
-    revalidatePath('/notifications');
     return { success: true, data: success };
   } catch (err) {
     return { success: false, error: getErrorMessage(err) };
@@ -127,11 +113,8 @@ export async function deleteNotificationAction(id: string) {
     const user = await getSessionUser();
     const success = await repo.softDelete(id, user.id);
 
-    updateTag('notifications');
     updateTag(`notifications-${user.id}`);
     updateTag(`dashboard-body-${user.id}`);
-    revalidatePath('/notifications');
-    revalidatePath('/dashboard');
     return { success: true, data: success };
   } catch (err) {
     return { success: false, error: getErrorMessage(err) };

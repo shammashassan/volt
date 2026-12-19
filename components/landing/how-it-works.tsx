@@ -112,7 +112,6 @@ export function HowItWorks({ startReveal = false }: { startReveal?: boolean }) {
             <div
               key={step.id}
               className="workflow-step card-perf group relative flex flex-col justify-between bg-card p-8 md:p-10 contain-[layout_paint]"
-              style={{ transitionDelay: `${i * 0}ms` }}
             >
               {/* Static glow layer — box-shadow is baked in once, only its opacity animates (cheap compositor fade, no blur recalculation) */}
               <div className="card-glow pointer-events-none absolute inset-0 z-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
@@ -165,16 +164,6 @@ export function HowItWorks({ startReveal = false }: { startReveal?: boolean }) {
           )
         })}
       </div>
-
-      <style>{`
-        .card-perf {
-          will-change: transform;
-        }
-        .card-glow {
-          box-shadow: 0 24px 48px -12px hsl(var(--primary) / 0.18);
-          background: radial-gradient(circle at 50% 0%, hsl(var(--primary) / 0.06), transparent 70%);
-        }
-      `}</style>
     </section>
   )
 }

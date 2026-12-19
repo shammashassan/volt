@@ -75,7 +75,7 @@ export function HeroSection({ startReveal = false }: { startReveal?: boolean }) 
 
     // Respect system preference
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      gsap.set('.bg-glow-1, .bg-glow-2, .bg-glow-3, .spotlight-glow', { opacity: 1, scale: 1 })
+      gsap.set('.glow-orb-1, .glow-orb-2, .glow-orb-3, .spotlight-glow', { opacity: 1, scale: 1 })
       gsap.set('.hero-badge, .hero-title-word, .hero-para, .hero-btn', { opacity: 1, y: 0, scale: 1 })
       return
     }
@@ -83,7 +83,7 @@ export function HeroSection({ startReveal = false }: { startReveal?: boolean }) 
     const tl = gsap.timeline({ defaults: { ease: 'power3.out' } })
 
     // Ambient glow entrance animations (GPU layers, pure opacity fades to prevent re-rasterizing CSS filters)
-    tl.fromTo('.bg-glow-1', {
+    tl.fromTo('.glow-orb-1', {
       opacity: 0
     }, {
       opacity: 1,
@@ -91,7 +91,7 @@ export function HeroSection({ startReveal = false }: { startReveal?: boolean }) 
       ease: 'power3.out'
     }, 0)
 
-    tl.fromTo(['.bg-glow-2', '.bg-glow-3'], {
+    tl.fromTo(['.glow-orb-2', '.glow-orb-3'], {
       opacity: 0
     }, {
       opacity: 1,
@@ -236,30 +236,18 @@ export function HeroSection({ startReveal = false }: { startReveal?: boolean }) 
 
         {/* GPU-Accelerated Spotlight Glow (no blend mode composition overhead, no layout thrashing) */}
         <div
-          className="spotlight-glow absolute pointer-events-none w-250 h-250 -left-125 -top-125 rounded-full opacity-0 will-change-transform"
-          style={{
-            background: 'radial-gradient(circle, rgba(120,119,198,0.15) 0%, transparent 65%)',
-          }}
+          className="spotlight-glow spotlight-radial absolute pointer-events-none w-250 h-250 -left-125 -top-125 rounded-full opacity-0 will-change-transform"
         />
 
         {/* Glow Orbs (using pure radial-gradients, avoiding expensive CSS blur filters entirely) */}
         <div
-          className="bg-glow-1 absolute left-1/2 top-0 h-200 w-200 -translate-x-1/2 rounded-full will-change-transform"
-          style={{
-            background: 'radial-gradient(circle, rgba(99,102,241,0.04) 0%, transparent 70%)',
-          }}
+          className="glow-orb-1 glow-indigo-soft absolute left-1/2 top-0 h-200 w-200 -translate-x-1/2 rounded-full will-change-transform"
         />
         <div
-          className="bg-glow-2 absolute right-0 top-1/4 h-100 w-100 rounded-full will-change-transform"
-          style={{
-            background: 'radial-gradient(circle, rgba(99,102,241,0.06) 0%, transparent 70%)',
-          }}
+          className="glow-orb-2 glow-indigo-mid absolute right-0 top-1/4 h-100 w-100 rounded-full will-change-transform"
         />
         <div
-          className="bg-glow-3 absolute left-0 bottom-0 h-150 w-150 rounded-full will-change-transform"
-          style={{
-            background: 'radial-gradient(circle, rgba(99,102,241,0.03) 0%, transparent 70%)',
-          }}
+          className="glow-orb-3 glow-indigo-faint absolute left-0 bottom-0 h-150 w-150 rounded-full will-change-transform"
         />
       </div>
     </section>

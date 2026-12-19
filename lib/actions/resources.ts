@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath, updateTag } from "next/cache";
+import { updateTag } from "next/cache";
 import clientPromise from "../mongodb";
 import { ObjectId } from "mongodb";
 import { ResourceType } from "@/types";
@@ -99,9 +99,6 @@ export async function addResourceAction(
       entityId: result.insertedId.toString()
     });
 
-    revalidatePath("/dashboard");
-    revalidatePath("/resources");
-    updateTag("resources");
     updateTag(`resources-${user.id}`);
     updateTag(`dashboard-body-${user.id}`);
     updateTag(`dashboard-stats-${user.id}`);
@@ -140,10 +137,11 @@ export async function updateResourceAction(idOrLink: string, data: Record<string
       query.url = idOrLink; // For old code using link
     }
 
-    await db.collection("resources").updateOne(query, { $set: updateData });
-
-    // Fetch the updated resource to update Search Index
-    const updated = await db.collection("resources").findOne(query);
+    const updated = await db.collection("resources").findOneAndUpdate(
+      query,
+      { $set: updateData },
+      { returnDocument: "after" }
+    );
     if (updated) {
       await searchIndexRepo.upsert({
         userId: user.id,
@@ -154,9 +152,6 @@ export async function updateResourceAction(idOrLink: string, data: Record<string
       });
     }
 
-    revalidatePath("/dashboard");
-    revalidatePath("/resources");
-    updateTag("resources");
     updateTag(`resources-${user.id}`);
     updateTag(`dashboard-body-${user.id}`);
     updateTag(`dashboard-stats-${user.id}`);
@@ -179,23 +174,13 @@ export async function deleteResourceAction(idOrLink: string) {
       query.url = idOrLink; // For old code using link
     }
 
-    let entityId = idOrLink;
-    if (!ObjectId.isValid(idOrLink)) {
-      const res = await db.collection("resources").findOne(query);
-      if (res) {
-        entityId = res._id.toString();
-      }
-    }
-
-    await db.collection("resources").deleteOne(query);
+    const deleted = await db.collection("resources").findOneAndDelete(query);
+    const entityId = deleted?._id?.toString() ?? (ObjectId.isValid(idOrLink) ? idOrLink : "");
 
     if (entityId) {
       await searchIndexRepo.remove(entityId);
     }
 
-    revalidatePath("/dashboard");
-    revalidatePath("/resources");
-    updateTag("resources");
     updateTag(`resources-${user.id}`);
     updateTag(`dashboard-body-${user.id}`);
     updateTag(`dashboard-stats-${user.id}`);
@@ -215,7 +200,6 @@ export async function trackResourceViewAction(id: string) {
       { _id: new ObjectId(id), userId: user.id },
       { $set: { recentlyViewedAt: new Date() } }
     );
-    updateTag("resources");
     updateTag(`resources-${user.id}`);
     updateTag(`dashboard-body-${user.id}`);
     return { success: true };
@@ -237,7 +221,6 @@ export async function useResourceAction(id: string) {
         $inc: { useCount: 1 } 
       }
     );
-    updateTag("resources");
     updateTag(`resources-${user.id}`);
     updateTag(`dashboard-body-${user.id}`);
     return { success: true };

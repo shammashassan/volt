@@ -26,7 +26,7 @@ const eslintConfig = defineConfig([
       reportUnusedDisableDirectives: "off",
     },
     rules: {
-      "@typescript-eslint/no-explicit-any": "off",
+      "@typescript-eslint/no-explicit-any": "warn",
       "@typescript-eslint/no-unused-vars": "off",
       "@typescript-eslint/no-empty-object-type": "off",
       "@typescript-eslint/no-unused-expressions": "off",
@@ -41,20 +41,20 @@ const eslintConfig = defineConfig([
     },
   },
 
-  // @shadcn/lint design system enforcement
+  // @shadcn/lint strict design system enforcement
   {
     plugins: {
       shadcn,
     },
     rules: {
       "shadcn/no-restyle": [
-        "warn",
+        "error",
         {
           allow: ["layout"],
         },
       ],
       "shadcn/no-arbitrary-values": [
-        "warn",
+        "error",
         {
           allow: [
             "typography",
@@ -68,7 +68,7 @@ const eslintConfig = defineConfig([
         },
       ],
       "shadcn/no-raw-colors": [
-        "warn",
+        "error",
         {
           allow: [
             "*-amber-*",
@@ -79,32 +79,18 @@ const eslintConfig = defineConfig([
             "*-violet-*",
             "*-rose-*",
             "*-red-*",
-            "*-sky-*",
-            "*-cyan-*",
-            "*-teal-*",
-            "*-yellow-*",
-            "*-green-*",
-            "*-orange-*",
-            "*-zinc-*",
-            "*-neutral-*",
-            "*-gray-*",
-            "*-slate-*",
-            "*-glow-*",
-            "*-destructive*",
-            "*-white*",
             "text-white",
             "bg-white",
             "border-white",
             "fill-white",
             "ring-*",
-            "group-has-*",
             "hover:*",
           ],
         },
       ],
-      "shadcn/no-inline-styles": "off",
+      "shadcn/no-inline-styles": "error",
       "shadcn/no-unknown-classes": [
-        "warn",
+        "error",
         {
           allow: [
             "workspace-card",
@@ -131,6 +117,9 @@ const eslintConfig = defineConfig([
             "data-wrap:*",
             "3xl:*",
             "spotlight-glow",
+            "spotlight-radial",
+            "glow-orb-*",
+            "glow-indigo-*",
             "entity-card-reveal",
             "cta-trigger",
             "overlay-content",
@@ -138,11 +127,11 @@ const eslintConfig = defineConfig([
           ],
         },
       ],
-      "shadcn/require-static-classes": "warn",
+      "shadcn/require-static-classes": "error",
     },
   },
 
-  // Scoped exemption for UI definition components and shared dialog wrappers
+  // Scoped exemption for read-only UI primitives and shared dialog wrappers
   {
     files: [
       "components/ui/**",
@@ -151,6 +140,10 @@ const eslintConfig = defineConfig([
     rules: {
       "shadcn/no-restyle": "off",
       "shadcn/require-static-classes": "off",
+      "shadcn/no-arbitrary-values": "off",
+      "shadcn/no-raw-colors": "off",
+      "shadcn/no-inline-styles": "off",
+      "shadcn/no-unknown-classes": "off",
     },
   },
 
@@ -165,6 +158,7 @@ const eslintConfig = defineConfig([
     ],
     rules: {
       "shadcn/no-raw-colors": "off",
+      "shadcn/no-inline-styles": "off",
     },
   },
 ]);

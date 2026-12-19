@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { useState, useMemo } from "react"
+import Link from "next/link"
 import { Person, PersonType } from "@/types"
 import { Button } from "@/components/ui/button"
 import {
@@ -538,7 +539,7 @@ export function PeopleContent({ initialPeople }: PeopleContentProps) {
                           />
                           <DropdownMenuContent align="end" className="w-40">
                             <DropdownMenuGroup>
-                              <DropdownMenuItem onClick={() => router.push(`/people/${id}`)}>
+                              <DropdownMenuItem render={<Link href={`/people/${id}`} onClick={(e) => e.stopPropagation()} />}>
                                 <User />
                                 <span>View Profile</span>
                               </DropdownMenuItem>

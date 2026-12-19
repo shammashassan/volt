@@ -6,7 +6,7 @@ import { cacheLife, cacheTag } from "next/cache";
 
 export const getCategories = cache(async (userId: string): Promise<Category[]> => {
   "use cache";
-  cacheTag("categories", `categories-${userId}`);
+  cacheTag(`categories-${userId}`);
   cacheLife("hours");
 
   const db = await getDb();
@@ -28,7 +28,7 @@ export const getCategories = cache(async (userId: string): Promise<Category[]> =
 
 export const getCategoriesWithCounts = cache(async (userId: string) => {
   "use cache";
-  cacheTag("categories", `categories-${userId}`, "resources", `resources-${userId}`);
+  cacheTag(`categories-${userId}`, `resources-${userId}`);
   cacheLife("minutes");
 
   const db = await getDb();
@@ -62,6 +62,10 @@ export const getCategoriesWithCounts = cache(async (userId: string) => {
 });
 
 export const getCategoryById = cache(async (idOrSlug: string, userId: string): Promise<Category | null> => {
+  "use cache";
+  cacheTag(`categories-${userId}`);
+  cacheLife("hours");
+
   const db = await getDb();
   const query: Record<string, unknown> = { userId };
   if (ObjectId.isValid(idOrSlug)) {

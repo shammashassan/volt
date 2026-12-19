@@ -1,10 +1,12 @@
+import { Suspense } from "react";
 import { getCachedReminders } from "@/lib/queries/reminders";
 import { RemindersContent } from "@/components/reminders/reminders-view";
 import type { Metadata } from "next";
-import { getSessionUser } from "@/lib/auth-utils";
+import { requireAuth } from "@/lib/auth-utils";
 import { getDb } from "@/lib/db";
-import { ObjectId, Filter, Document } from "mongodb";
+import { ObjectId } from "mongodb";
 import type { Reminder, ReminderAttachment } from "@/types/reminder";
+import RemindersLoading from "./loading";
 
 export const metadata: Metadata = {
   title: "Reminders",
@@ -13,7 +15,7 @@ export const metadata: Metadata = {
 
 async function populateAttachments(reminders: Reminder[]) {
   const db = await getDb();
-  
+
   const idMap: Record<string, Set<string>> = {
     note: new Set(),
     project: new Set(),
@@ -40,55 +42,37 @@ async function populateAttachments(reminders: Reminder[]) {
     watchlist: {}
   };
 
-  // 1. Notes
-  const noteIds = Array.from(idMap.note).map(id => ObjectId.isValid(id) ? new ObjectId(id) : id);
-  if (noteIds.length > 0) {
-    const filter = { _id: { $in: noteIds as unknown as ObjectId[] } };
-    const notes = await db.collection('notes').find(filter, { projection: { title: 1 } }).toArray();
-    notes.forEach(n => {
-      titlesMap.note[n._id.toString()] = n.title;
-    });
-  }
+  const toObjectIds = (set: Set<string>) =>
+    Array.from(set).map(id => ObjectId.isValid(id) ? new ObjectId(id) : id);
 
-  // 2. Projects
-  const projectIds = Array.from(idMap.project).map(id => ObjectId.isValid(id) ? new ObjectId(id) : id);
-  if (projectIds.length > 0) {
-    const filter = { _id: { $in: projectIds as unknown as ObjectId[] } };
-    const projects = await db.collection('projects').find(filter, { projection: { name: 1, title: 1 } }).toArray();
-    projects.forEach(p => {
-      titlesMap.project[p._id.toString()] = p.name || p.title || 'Untitled Project';
-    });
-  }
+  const noteIds = toObjectIds(idMap.note);
+  const projectIds = toObjectIds(idMap.project);
+  const personIds = toObjectIds(idMap.person);
+  const resourceIds = toObjectIds(idMap.resource);
+  const watchlistIds = toObjectIds(idMap.watchlist);
 
-  // 3. People
-  const personIds = Array.from(idMap.person).map(id => ObjectId.isValid(id) ? new ObjectId(id) : id);
-  if (personIds.length > 0) {
-    const filter = { _id: { $in: personIds as unknown as ObjectId[] } };
-    const people = await db.collection('people').find(filter, { projection: { name: 1 } }).toArray();
-    people.forEach(p => {
-      titlesMap.person[p._id.toString()] = p.name || 'Unnamed Person';
-    });
-  }
-
-  // 4. Resources
-  const resourceIds = Array.from(idMap.resource).map(id => ObjectId.isValid(id) ? new ObjectId(id) : id);
-  if (resourceIds.length > 0) {
-    const filter = { _id: { $in: resourceIds as unknown as ObjectId[] } };
-    const resources = await db.collection('resources').find(filter, { projection: { title: 1 } }).toArray();
-    resources.forEach(r => {
-      titlesMap.resource[r._id.toString()] = r.title;
-    });
-  }
-
-  // 5. Watchlist
-  const watchlistIds = Array.from(idMap.watchlist).map(id => ObjectId.isValid(id) ? new ObjectId(id) : id);
-  if (watchlistIds.length > 0) {
-    const filter = { _id: { $in: watchlistIds as unknown as ObjectId[] } };
-    const watchlist = await db.collection('watchlist').find(filter, { projection: { 'metadata.title': 1 } }).toArray();
-    watchlist.forEach(w => {
-      titlesMap.watchlist[w._id.toString()] = w.metadata?.title || 'Untitled Watchlist Item';
-    });
-  }
+  await Promise.all([
+    noteIds.length > 0
+      ? db.collection('notes').find({ _id: { $in: noteIds as unknown as ObjectId[] } }, { projection: { title: 1 } }).toArray()
+          .then(rows => rows.forEach(n => { titlesMap.note[n._id.toString()] = n.title; }))
+      : Promise.resolve(),
+    projectIds.length > 0
+      ? db.collection('projects').find({ _id: { $in: projectIds as unknown as ObjectId[] } }, { projection: { name: 1, title: 1 } }).toArray()
+          .then(rows => rows.forEach(p => { titlesMap.project[p._id.toString()] = p.name || p.title || 'Untitled Project'; }))
+      : Promise.resolve(),
+    personIds.length > 0
+      ? db.collection('people').find({ _id: { $in: personIds as unknown as ObjectId[] } }, { projection: { name: 1 } }).toArray()
+          .then(rows => rows.forEach(p => { titlesMap.person[p._id.toString()] = p.name || 'Unnamed Person'; }))
+      : Promise.resolve(),
+    resourceIds.length > 0
+      ? db.collection('resources').find({ _id: { $in: resourceIds as unknown as ObjectId[] } }, { projection: { title: 1 } }).toArray()
+          .then(rows => rows.forEach(r => { titlesMap.resource[r._id.toString()] = r.title; }))
+      : Promise.resolve(),
+    watchlistIds.length > 0
+      ? db.collection('watchlist').find({ _id: { $in: watchlistIds as unknown as ObjectId[] } }, { projection: { 'metadata.title': 1 } }).toArray()
+          .then(rows => rows.forEach(w => { titlesMap.watchlist[w._id.toString()] = w.metadata?.title || 'Untitled Watchlist Item'; }))
+      : Promise.resolve(),
+  ]);
 
   return reminders.map(r => {
     if (r.attachments) {
@@ -103,21 +87,32 @@ async function populateAttachments(reminders: Reminder[]) {
   });
 }
 
-export default async function RemindersPage() {
-  const user = await getSessionUser();
+async function RemindersDataSection() {
+  const session = await requireAuth();
+  const userId = session.user.id;
   const db = await getDb();
-  
-  const initialReminders = await getCachedReminders(user.id);
+
+  const [initialReminders, notes, projects] = await Promise.all([
+    getCachedReminders(userId),
+    db.collection("notes").find({ userId, deletedAt: { $exists: false } }).sort({ title: 1 }).toArray(),
+    db.collection("projects").find({ userId, deletedAt: { $exists: false } }).sort({ name: 1 }).toArray(),
+  ]);
+
   const populated = await populateAttachments(initialReminders);
 
-  const notes = await db.collection("notes").find({ userId: user.id, deletedAt: { $exists: false } }).sort({ title: 1 }).toArray();
-  const projects = await db.collection("projects").find({ userId: user.id, deletedAt: { $exists: false } }).sort({ name: 1 }).toArray();
-
   return (
-    <RemindersContent 
-      initialReminders={JSON.parse(JSON.stringify(populated))} 
-      notes={JSON.parse(JSON.stringify(notes))} 
-      projects={JSON.parse(JSON.stringify(projects))} 
+    <RemindersContent
+      initialReminders={JSON.parse(JSON.stringify(populated))}
+      notes={JSON.parse(JSON.stringify(notes))}
+      projects={JSON.parse(JSON.stringify(projects))}
     />
+  );
+}
+
+export default function RemindersPage() {
+  return (
+    <Suspense fallback={<RemindersLoading />}>
+      <RemindersDataSection />
+    </Suspense>
   );
 }

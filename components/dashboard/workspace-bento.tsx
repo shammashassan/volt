@@ -17,6 +17,8 @@ import { MyDayCard } from "./my-day-card"
 import { WatchlistUpcomingCard } from "./watchlist-upcoming-card"
 
 import { Resource, Category } from "@/types"
+import type { Reminder } from "@/types/reminder"
+import type { WatchlistItem } from "@/types/watchlist"
 
 interface CategoryWithCount extends Category {
     resourceCount?: number
@@ -38,6 +40,8 @@ interface WorkspaceBentoProps {
     unreadNotifications: number
     remindersCount: number
     releasesCount: number
+    reminders?: Reminder[]
+    watchlist?: WatchlistItem[]
 }
 
 export function WorkspaceBento({
@@ -56,6 +60,8 @@ export function WorkspaceBento({
     unreadNotifications,
     remindersCount,
     releasesCount,
+    reminders,
+    watchlist,
 }: WorkspaceBentoProps) {
     const containerRef = useRef<HTMLDivElement>(null)
 
@@ -127,10 +133,10 @@ export function WorkspaceBento({
                     />
                 </div>
                 <div className="workspace-card lg:col-span-1 order-2 lg:order-0 h-[196px]">
-                    <MyDayCard />
+                    <MyDayCard initialReminders={reminders} />
                 </div>
                 <div className="workspace-card lg:col-span-1 order-3 lg:order-0 h-[196px]">
-                    <WatchlistUpcomingCard />
+                    <WatchlistUpcomingCard initialItems={watchlist} />
                 </div>
 
                 {/* Row 1: Command Center & Quick Save */}

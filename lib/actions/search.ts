@@ -6,12 +6,10 @@ import type { Resource, Note, Project, Person, Category } from "@/types";
 import { ObjectId } from "mongodb";
 
 export async function searchAction(query: string) {
-  console.log("[server] searchAction called with query:", query);
   try {
     const user = await getSessionUser();
     const db = await getDb();
     const userId = user.id;
-    console.log("[server] searchAction authenticated user:", userId);
 
     const mapId = <T>(arr: unknown[]): (T & { id: string })[] =>
       arr.map((item) => {
@@ -23,13 +21,27 @@ export async function searchAction(query: string) {
       });
 
     if (!query.trim()) {
-      console.log("[server] searchAction returning empty/recents path");
-      // Return recents if empty query
       const [resources, notes, projects, people] = await Promise.all([
-        db.collection("resources").find({ userId }).sort({ updatedAt: -1 }).limit(10).toArray(),
-        db.collection("notes").find({ userId }).sort({ updatedAt: -1 }).limit(10).toArray(),
-        db.collection("projects").find({ userId }).sort({ updatedAt: -1 }).limit(5).toArray(),
-        db.collection("people").find({ userId }).sort({ updatedAt: -1 }).limit(5).toArray()
+        db.collection("resources")
+          .find({ userId }, { projection: { title: 1, url: 1, type: 1 } })
+          .sort({ updatedAt: -1 })
+          .limit(10)
+          .toArray(),
+        db.collection("notes")
+          .find({ userId }, { projection: { title: 1 } })
+          .sort({ updatedAt: -1 })
+          .limit(10)
+          .toArray(),
+        db.collection("projects")
+          .find({ userId }, { projection: { name: 1 } })
+          .sort({ updatedAt: -1 })
+          .limit(5)
+          .toArray(),
+        db.collection("people")
+          .find({ userId }, { projection: { name: 1 } })
+          .sort({ updatedAt: -1 })
+          .limit(5)
+          .toArray(),
       ]);
 
       return {
@@ -39,31 +51,44 @@ export async function searchAction(query: string) {
           notes: mapId<Note>(notes),
           projects: mapId<Project>(projects),
           people: mapId<Person>(people),
-          categories: [] as Category[]
-        })
+          categories: [] as Category[],
+        }),
       };
     }
 
-    // Escape special regex characters to prevent syntax errors (e.g. on backslashes)
-    const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const searchRegex = new RegExp(escapedQuery.trim(), "i");
 
-    console.log("[server] executing search against search_index...");
-    const searchResults = await db.collection("search_index").find({
-      userId,
-      $or: [
-        { title: searchRegex },
-        { description: searchRegex }
-      ],
-      deletedAt: { $exists: false }
-    }).limit(50).toArray();
+    // Run search_index lookup and categories search in parallel
+    const [searchResults, categories] = await Promise.all([
+      db.collection("search_index")
+        .find(
+          {
+            userId,
+            $or: [{ title: searchRegex }, { description: searchRegex }],
+            deletedAt: { $exists: false },
+          },
+          { projection: { entityId: 1, entityType: 1 } }
+        )
+        .limit(50)
+        .toArray(),
+      db.collection("categories")
+        .find(
+          {
+            userId,
+            $or: [{ name: searchRegex }, { title: searchRegex }],
+          },
+          { projection: { name: 1, slug: 1, icon: 1 } }
+        )
+        .limit(10)
+        .toArray(),
+    ]);
 
-    // Group matched IDs by entityType
     const entityIdsByType: Record<string, ObjectId[]> = {
       resource: [],
       note: [],
       project: [],
-      person: []
+      person: [],
     };
 
     for (const entry of searchResults) {
@@ -75,42 +100,28 @@ export async function searchAction(query: string) {
       }
     }
 
-    console.log("[server] resolved search_index matches:", {
-      resources: entityIdsByType.resource.length,
-      notes: entityIdsByType.note.length,
-      projects: entityIdsByType.project.length,
-      people: entityIdsByType.person.length
-    });
-
-    const [resources, notes, projects, people, categories] = await Promise.all([
+    const [resources, notes, projects, people] = await Promise.all([
       entityIdsByType.resource.length > 0
-        ? db.collection("resources").find({ _id: { $in: entityIdsByType.resource } }).toArray()
+        ? db.collection("resources")
+            .find({ _id: { $in: entityIdsByType.resource } }, { projection: { title: 1, url: 1, type: 1 } })
+            .toArray()
         : Promise.resolve([]),
       entityIdsByType.note.length > 0
-        ? db.collection("notes").find({ _id: { $in: entityIdsByType.note } }).toArray()
+        ? db.collection("notes")
+            .find({ _id: { $in: entityIdsByType.note } }, { projection: { title: 1 } })
+            .toArray()
         : Promise.resolve([]),
       entityIdsByType.project.length > 0
-        ? db.collection("projects").find({ _id: { $in: entityIdsByType.project } }).toArray()
+        ? db.collection("projects")
+            .find({ _id: { $in: entityIdsByType.project } }, { projection: { name: 1 } })
+            .toArray()
         : Promise.resolve([]),
       entityIdsByType.person.length > 0
-        ? db.collection("people").find({ _id: { $in: entityIdsByType.person } }).toArray()
+        ? db.collection("people")
+            .find({ _id: { $in: entityIdsByType.person } }, { projection: { name: 1 } })
+            .toArray()
         : Promise.resolve([]),
-      db.collection("categories").find({
-        userId,
-        $or: [
-          { name: searchRegex },
-          { title: searchRegex }
-        ]
-      }).limit(10).toArray()
     ]);
-
-    console.log("[server] unified search completed. Resolved document counts:", {
-      resources: resources.length,
-      notes: notes.length,
-      projects: projects.length,
-      people: people.length,
-      categories: categories.length
-    });
 
     return {
       success: true,
@@ -119,13 +130,10 @@ export async function searchAction(query: string) {
         notes: mapId<Note>(notes),
         projects: mapId<Project>(projects),
         people: mapId<Person>(people),
-        categories: mapId<Category>(categories)
-      })
+        categories: mapId<Category>(categories),
+      }),
     };
   } catch (error) {
-    console.error("[server] searchAction error caught:", error);
     return { success: false, error: getErrorMessage(error) };
   }
 }
-
-

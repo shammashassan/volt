@@ -84,6 +84,7 @@ export async function initDatabase() {
         db.collection("session").createIndex({ userId: 1 }),
         db.collection("account").createIndex({ userId: 1 }),
         db.collection("account").createIndex({ providerId: 1, accountId: 1 }, { unique: true }),
+        db.collection("rateLimit").createIndex({ key: 1 }, { unique: true }),
       ])
 
       globalWithMongo._dbInitialized = true

@@ -159,12 +159,14 @@ function SortableCard({ resource, priority, onEdit, onDelete, isDraggingEnabled 
     disabled: !isDraggingEnabled,
   })
 
+  /* eslint-disable shadcn/no-inline-styles -- dynamic dnd-kit drag transform */
   const style: React.CSSProperties = {
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.5 : 1,
     zIndex: isDragging ? 10 : 1,
   }
+  /* eslint-enable shadcn/no-inline-styles */
 
   return (
     <div

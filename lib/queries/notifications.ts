@@ -1,15 +1,16 @@
 import { getDb } from '@/lib/db';
-import { cacheTag } from 'next/cache';
+import { cacheLife, cacheTag } from 'next/cache';
 import { Notification } from '@/types/notification';
 
 /**
  * Cached RSC data-fetcher for a user's notifications.
- * Tagged with 'notifications' so revalidateTag('notifications') in server
- * actions instantly busts this cache — no client reload needed.
+ * Tagged with `notifications-${userId}` so `updateTag(...)` in server
+ * actions instantly busts only that user's cache.
  */
 export async function getCachedNotifications(userId: string): Promise<Notification[]> {
   'use cache';
-  cacheTag('notifications', `notifications-${userId}`);
+  cacheTag(`notifications-${userId}`);
+  cacheLife('minutes');
 
   const db = await getDb();
   const items = await db

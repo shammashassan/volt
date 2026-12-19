@@ -38,7 +38,7 @@ const commandGroups = [
   },
   {
     title: "Authentication",
-    icon: <ShieldCheck className="size-5 text-green-500" />,
+    icon: <ShieldCheck className="size-5 text-emerald-500" />,
     description: "Setup secure authentication in seconds.",
     commands: [
       {
@@ -51,7 +51,7 @@ const commandGroups = [
   },
   {
     title: "Database",
-    icon: <Database className="size-5 text-teal-500" />,
+    icon: <Database className="size-5 text-blue-500" />,
     description: "Database drivers and ODM/ORM tools for data persistence.",
     commands: [
       {
@@ -109,7 +109,7 @@ const commandGroups = [
   },
   {
     title: "Animations",
-    icon: <Sparkles className="size-5 text-yellow-500" />,
+    icon: <Sparkles className="size-5 text-amber-500" />,
     description: "Bring your interface to life with motion.",
     commands: [
       {
@@ -128,7 +128,7 @@ const commandGroups = [
   },
   {
     title: "Utilities",
-    icon: <Zap className="size-5 text-orange-500" />,
+    icon: <Zap className="size-5 text-rose-500" />,
     description: "Essential tools for every developer.",
     commands: [
       {

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { getResources } from "@/lib/queries/resources";
 import { getCategories } from "@/lib/queries/categories";
 import { getProjects } from "@/lib/queries/projects";
@@ -6,13 +7,14 @@ import { ResourcesContent } from "@/components/resources/resources-content";
 import { requireAuth } from "@/lib/auth-utils";
 import { Resource, Category, Project, Person } from "@/types"
 import type { Metadata } from "next"
+import ResourcesLoading from "./loading";
 
 export const metadata: Metadata = {
   title: "Resources",
   description: "Browse, filter, and organize your curated digital bookmarks and web resources.",
 }
 
-export default async function ResourcesPage() {
+async function ResourcesDataSection() {
   const session = await requireAuth();
   const userId = session.user.id;
 
@@ -30,5 +32,13 @@ export default async function ResourcesPage() {
       projects={projects as unknown as Project[]}
       people={people as unknown as Person[]}
     />
+  )
+}
+
+export default function ResourcesPage() {
+  return (
+    <Suspense fallback={<ResourcesLoading />}>
+      <ResourcesDataSection />
+    </Suspense>
   )
 }

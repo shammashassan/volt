@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath, updateTag } from "next/cache";
+import { updateTag } from "next/cache";
 import clientPromise from "../mongodb";
 import { ObjectId, Filter, Document } from "mongodb";
 import { getSessionUser, getErrorMessage } from "../auth-utils";
@@ -64,10 +64,6 @@ export async function addCategoryAction(
     }
 
     const result = await db.collection("categories").insertOne(category);
-    revalidatePath("/dashboard");
-    revalidatePath("/categories");
-    revalidatePath("/resources");
-    updateTag("categories");
     updateTag(`categories-${user.id}`);
     updateTag(`dashboard-body-${user.id}`);
     updateTag(`dashboard-stats-${user.id}`);
@@ -155,12 +151,9 @@ export async function updateCategoryAction(idOrSlug: string, data: Record<string
         { userId: user.id, categoryId: current.slug },
         { $set: { categoryId: updateData.slug, updatedAt: new Date() } }
       );
+      updateTag(`resources-${user.id}`);
     }
 
-    revalidatePath("/dashboard");
-    revalidatePath("/categories");
-    revalidatePath("/resources");
-    updateTag("categories");
     updateTag(`categories-${user.id}`);
     updateTag(`dashboard-body-${user.id}`);
     updateTag(`dashboard-stats-${user.id}`);
@@ -202,10 +195,6 @@ export async function deleteCategoryAction(idOrSlug: string) {
     }
 
     await db.collection("categories").deleteOne({ _id: categoryDoc._id });
-    revalidatePath("/dashboard");
-    revalidatePath("/categories");
-    revalidatePath("/resources");
-    updateTag("categories");
     updateTag(`categories-${user.id}`);
     updateTag(`dashboard-body-${user.id}`);
     updateTag(`dashboard-stats-${user.id}`);

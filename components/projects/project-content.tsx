@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { ResourceCard } from "@/components/resources/resource-card"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useRouter } from "next/navigation"
+import Link from "next/link"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyContent, EmptyMedia } from "@/components/ui/empty"
@@ -40,7 +41,8 @@ export function ProjectContent({ project, resources, notes }: ProjectContentProp
               variant="ghost"
               size="sm"
               className="-ml-2 self-start"
-              onClick={() => router.push("/projects")}
+              render={<Link href="/projects" />}
+              nativeButton={false}
             >
               <ArrowLeft className="size-3.5" />
               Back to Projects
@@ -133,7 +135,7 @@ export function ProjectContent({ project, resources, notes }: ProjectContentProp
                     </EmptyDescription>
                   </EmptyHeader>
                   <EmptyContent>
-                    <Button onClick={() => router.push("/resources")} variant="outline" size="sm">
+                    <Button render={<Link href="/resources" />} nativeButton={false} variant="outline" size="sm">
                       Browse Resources
                     </Button>
                   </EmptyContent>
@@ -160,7 +162,7 @@ export function ProjectContent({ project, resources, notes }: ProjectContentProp
                     </EmptyDescription>
                   </EmptyHeader>
                   <EmptyContent>
-                    <Button onClick={() => router.push("/notes")} variant="outline" size="sm">
+                    <Button render={<Link href="/notes" />} nativeButton={false} variant="outline" size="sm">
                       Go to Notes
                     </Button>
                   </EmptyContent>

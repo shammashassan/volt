@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath, updateTag } from "next/cache";
+import { updateTag } from "next/cache";
 import clientPromise from "../mongodb";
 import { ObjectId, Filter, Document } from "mongodb";
 import { getSessionUser, getErrorMessage } from "../auth-utils";
@@ -59,10 +59,6 @@ export async function addCollectionAction(
     }
 
     const result = await db.collection("collections").insertOne(collection);
-    revalidatePath("/categories");
-    revalidatePath("/resources");
-    revalidatePath("/dashboard");
-    updateTag("collections");
     updateTag(`collections-${user.id}`);
     updateTag(`dashboard-body-${user.id}`);
     updateTag(`dashboard-stats-${user.id}`);
@@ -150,12 +146,9 @@ export async function updateCollectionAction(idOrSlug: string, data: Record<stri
         { userId: user.id, collectionId: current.slug },
         { $set: { collectionId: updateData.slug, updatedAt: new Date() } }
       );
+      updateTag(`categories-${user.id}`);
     }
 
-    revalidatePath("/categories");
-    revalidatePath("/resources");
-    revalidatePath("/dashboard");
-    updateTag("collections");
     updateTag(`collections-${user.id}`);
     updateTag(`dashboard-body-${user.id}`);
     updateTag(`dashboard-stats-${user.id}`);
@@ -194,10 +187,6 @@ export async function deleteCollectionAction(idOrSlug: string) {
     }
 
     await db.collection("collections").deleteOne({ _id: collectionDoc._id });
-    revalidatePath("/categories");
-    revalidatePath("/resources");
-    revalidatePath("/dashboard");
-    updateTag("collections");
     updateTag(`collections-${user.id}`);
     updateTag(`dashboard-body-${user.id}`);
     updateTag(`dashboard-stats-${user.id}`);

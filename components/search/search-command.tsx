@@ -88,6 +88,29 @@ export function SearchCommand() {
     return () => window.removeEventListener("open-global-search", handleOpenSearch)
   }, [])
 
+  const hasPrefetchedRef = React.useRef(false)
+
+  React.useEffect(() => {
+    if (!open || hasPrefetchedRef.current) return
+    hasPrefetchedRef.current = true
+    const routes = [
+      "/dashboard",
+      "/resources",
+      "/categories",
+      "/graph",
+      "/projects",
+      "/notes",
+      "/reminders",
+      "/people",
+      "/media-watchlist",
+      "/commands",
+      "/settings",
+    ]
+    for (const route of routes) {
+      router.prefetch(route)
+    }
+  }, [open, router])
+
   React.useEffect(() => {
     if (!open) return
 

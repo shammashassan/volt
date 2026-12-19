@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { useState, useMemo, useEffect } from "react"
+import Link from "next/link"
 import { Note, Resource, Project, Person } from "@/types"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
@@ -1622,9 +1623,9 @@ export function NotesContent({
                         {projects
                           .filter((p) => formRelatedProjects.includes(p._id?.toString() || p.id || ""))
                           .map((proj) => (
-                            <button
+                            <Link
                               key={proj._id?.toString() || proj.id}
-                              onClick={() => router.push(`/projects/${proj._id?.toString() || proj.id}`)}
+                              href={`/projects/${proj._id?.toString() || proj.id}`}
                               className="group flex items-center gap-3 rounded-xl border border-border px-3 sm:px-4 py-3 hover:border-primary/40 hover:bg-accent/50 active:bg-accent transition-all text-left"
                             >
                               <div className="size-8 sm:size-9 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center shrink-0">
@@ -1636,7 +1637,7 @@ export function NotesContent({
                                 </p>
                                 <p className="text-xs text-muted-foreground capitalize">{proj.status}</p>
                               </div>
-                            </button>
+                            </Link>
                           ))}
                       </div>
                     </div>
@@ -1651,9 +1652,9 @@ export function NotesContent({
                         {people
                           .filter((p) => formRelatedPeople.includes(p._id?.toString() || p.id || ""))
                           .map((person) => (
-                            <button
+                            <Link
                               key={person._id?.toString() || person.id}
-                              onClick={() => router.push(`/person/${person._id?.toString() || person.id}`)}
+                              href={`/people/${person._id?.toString() || person.id}`}
                               className="group flex items-center gap-3 rounded-xl border border-border px-3 sm:px-4 py-3 hover:border-primary/40 hover:bg-accent/50 active:bg-accent transition-all text-left"
                             >
                               <div className="size-8 sm:size-9 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0">
@@ -1665,7 +1666,7 @@ export function NotesContent({
                                 </p>
                                 <p className="text-xs text-muted-foreground capitalize">{person.type}</p>
                               </div>
-                            </button>
+                            </Link>
                           ))}
                       </div>
                     </div>

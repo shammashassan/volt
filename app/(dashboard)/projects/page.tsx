@@ -1,24 +1,26 @@
+import { Suspense } from "react";
 import { getProjects } from "@/lib/queries/projects";
 import { ProjectsContent } from "@/components/projects/projects-content";
-import { auth } from "@/lib/auth"
-import { headers } from "next/headers"
-import { redirect } from "next/navigation"
+import { requireAuth } from "@/lib/auth-utils";
 import type { Metadata } from "next"
+import ProjectsLoading from "./loading";
 
 export const metadata: Metadata = {
   title: "Projects",
   description: "Track your active initiatives, linked resources, and project milestones.",
 }
 
-export default async function ProjectsPage() {
-  const session = await auth.api.getSession({
-    headers: await headers()
-  })
-  if (!session) {
-    redirect("/login")
-  }
-  const userId = session.user.id
-  const projects = await getProjects(userId)
-  
+async function ProjectsDataSection() {
+  const session = await requireAuth();
+  const projects = await getProjects(session.user.id);
+
   return <ProjectsContent initialProjects={projects} />
+}
+
+export default function ProjectsPage() {
+  return (
+    <Suspense fallback={<ProjectsLoading />}>
+      <ProjectsDataSection />
+    </Suspense>
+  )
 }

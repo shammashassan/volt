@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import { Notification } from "@/types/notification";
 import {
   getNotificationsAction,
@@ -24,6 +24,7 @@ interface NotificationsContextValue {
   deleteNotification: (id: string) => Promise<void>;
   clearAll: () => Promise<void>;
   clearRead: () => Promise<void>;
+  hydrateNotifications: (items: Notification[]) => void;
 }
 
 const NotificationsContext = createContext<NotificationsContextValue | null>(null);
@@ -58,6 +59,12 @@ export function NotificationsProvider({
 }) {
   const [notifications, setNotifications] = useState<Notification[]>(initialNotifications);
   const [isLoading, setIsLoading] = useState(false);
+  const seededRef = useRef(initialNotifications.length > 0);
+
+  const hydrateNotifications = useCallback((items: Notification[]) => {
+    seededRef.current = true;
+    setNotifications(items);
+  }, []);
 
   const fetchNotifications = useCallback(async () => {
     setIsLoading(true);
@@ -202,8 +209,10 @@ export function NotificationsProvider({
   useEffect(() => {
     let active = true;
 
-    // Fetch on initial mount
-    fetchNotifications();
+    // Skip redundant mount Server Action POST when server already seeded notifications
+    if (!seededRef.current) {
+      fetchNotifications();
+    }
 
     // 60-second polling loop for background events
     const interval = setInterval(() => {
@@ -293,6 +302,7 @@ export function NotificationsProvider({
         deleteNotification,
         clearAll,
         clearRead,
+        hydrateNotifications,
       }}
     >
       {children}
@@ -310,4 +320,26 @@ export function useNotifications() {
 
 export function useOptionalNotifications() {
   return useContext(NotificationsContext);
+}
+
+/**
+ * Client hydrator used by a server `<Suspense>` boundary to seed initial
+ * notifications without firing a redundant mount-time Server Action POST.
+ */
+export function NotificationsHydrator({
+  notifications,
+}: {
+  notifications: Notification[];
+}) {
+  const { hydrateNotifications } = useNotifications();
+  const appliedRef = useRef(false);
+
+  useEffect(() => {
+    if (!appliedRef.current) {
+      appliedRef.current = true;
+      hydrateNotifications(notifications);
+    }
+  }, [notifications, hydrateNotifications]);
+
+  return null;
 }

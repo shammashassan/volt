@@ -1,34 +1,24 @@
-import { getGraphDataAction } from "@/lib/actions/graph"
+import { Suspense } from "react"
+import { getGraphData } from "@/lib/queries/graph"
 import { GraphView } from "@/components/dashboard/graph-view"
-import { auth } from "@/lib/auth"
-import { headers } from "next/headers"
-import { redirect } from "next/navigation"
+import { requireAuth } from "@/lib/auth-utils"
 import { Network } from "lucide-react"
 import type { Metadata } from "next"
+import GraphLoading from "./loading"
 
 export const metadata: Metadata = {
   title: "Knowledge Graph",
   description: "Visualize connection vectors and bidirectional links in your personal knowledge network.",
 }
 
-export default async function GraphPage() {
-  const session = await auth.api.getSession({
-    headers: await headers()
-  })
-  if (!session) {
-    redirect("/login")
-  }
+async function GraphDataSection() {
+  const session = await requireAuth()
+  const data = await getGraphData(session.user.id)
 
-  const result = await getGraphDataAction()
-  
-  if (!result.success || !result.data) {
-    return (
-      <div className="flex flex-1 items-center justify-center p-8 text-center text-sm text-destructive">
-        Failed to load knowledge graph: {result.error || "Unknown error"}
-      </div>
-    )
-  }
+  return <GraphView data={data} />
+}
 
+export default function GraphPage() {
   return (
     <div className="flex flex-1 flex-col h-full overflow-hidden">
       <section className="px-4 pt-8 lg:px-6 shrink-0">
@@ -51,8 +41,9 @@ export default async function GraphPage() {
         </div>
       </section>
 
-      <GraphView data={result.data} />
+      <Suspense fallback={<GraphLoading />}>
+        <GraphDataSection />
+      </Suspense>
     </div>
   )
 }
-

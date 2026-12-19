@@ -4,18 +4,18 @@ import { cacheLife, cacheTag } from "next/cache";
 
 export const getStats = cache(async (userId: string) => {
   "use cache";
-  cacheTag("dashboard-stats", `dashboard-stats-${userId}`);
+  cacheTag(`dashboard-stats-${userId}`);
   cacheLife("minutes");
 
   const db = await getDb();
-  const [resources, categories, notes, projects, people] = await Promise.all([
+  const [resources, categories, notes, projects, people, latestResource] = await Promise.all([
     db.collection("resources").countDocuments({ userId }),
     db.collection("categories").countDocuments({ userId }),
     db.collection("notes").countDocuments({ userId }),
     db.collection("projects").countDocuments({ userId }),
-    db.collection("people").countDocuments({ userId })
+    db.collection("people").countDocuments({ userId }),
+    db.collection("resources").find({ userId }, { projection: { title: 1, name: 1 } }).sort({ createdAt: -1 }).limit(1).toArray(),
   ]);
-  const latestResource = await db.collection("resources").find({ userId }, { projection: { title: 1, name: 1 } }).sort({ createdAt: -1 }).limit(1).toArray();
   return serialize({
     resources,
     categories,
@@ -34,12 +34,14 @@ export const getStats = cache(async (userId: string) => {
 
 export const getFavorites = cache(async (userId: string) => {
   "use cache";
-  cacheTag("dashboard-favorites", `dashboard-favorites-${userId}`, "resources", "notes");
+  cacheTag(`dashboard-favorites-${userId}`, `resources-${userId}`, `notes-${userId}`);
   cacheLife("minutes");
 
   const db = await getDb();
-  const resources = await db.collection("resources").find({ userId, favorite: true }).limit(6).toArray();
-  const notes = await db.collection("notes").find({ userId, pinned: true }).limit(6).toArray();
+  const [resources, notes] = await Promise.all([
+    db.collection("resources").find({ userId, favorite: true }).limit(6).toArray(),
+    db.collection("notes").find({ userId, pinned: true }).limit(6).toArray(),
+  ]);
 
   return serialize({
     resources: resources.map(r => ({

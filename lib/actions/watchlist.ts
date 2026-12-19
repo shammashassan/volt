@@ -2,7 +2,8 @@
 
 import { getDb, serialize } from "@/lib/db";
 import { getSessionUser, getErrorMessage } from "@/lib/auth-utils";
-import { updateTag } from "next/cache";
+import { updateTag, revalidateTag } from "next/cache";
+import { after } from "next/server";
 import { ObjectId } from "mongodb";
 import { createWatchlistItemSchema, updateWatchlistStatusSchema, updateWatchlistRatingSchema } from "@/lib/schemas/watchlist.schema";
 import { WatchlistItem } from "@/types/watchlist";
@@ -38,19 +39,24 @@ export async function createWatchlistItemAction(payload: unknown): Promise<{ suc
     };
 
     const result = await db.collection("watchlist").insertOne(item);
-    
-    // Sync metadata immediately
-    try {
-      await WatchlistService.syncItemById(result.insertedId);
-    } catch (err) {
-      console.error("Failed to sync watchlist item metadata on creation:", err);
-    }
+    const insertedId = result.insertedId;
+    const userId = user.id;
 
-    const syncedItem = await db.collection("watchlist").findOne({ _id: result.insertedId });
-    const finalItem = syncedItem || { ...item, _id: result.insertedId.toString() };
+    // Sync metadata off the critical path so creation returns immediately
+    after(async () => {
+      try {
+        await WatchlistService.syncItemById(insertedId);
+        revalidateTag(`watchlist-${userId}`, "max");
+        revalidateTag(`dashboard-body-${userId}`, "max");
+      } catch (err) {
+        console.error("Failed to sync watchlist item metadata on creation:", err);
+      }
+    });
 
-    updateTag("watchlist");
+    const finalItem = { ...item, _id: insertedId.toString() };
+
     updateTag(`watchlist-${user.id}`);
+    updateTag(`dashboard-body-${user.id}`);
 
     return { success: true, exists: false, data: serialize(finalItem) as unknown as WatchlistItem };
   } catch (err) {
@@ -72,8 +78,8 @@ export async function deleteWatchlistItemAction(id: string): Promise<{ success: 
       return { success: false, error: "Item not found or unauthorized" };
     }
 
-    updateTag("watchlist");
     updateTag(`watchlist-${user.id}`);
+    updateTag(`dashboard-body-${user.id}`);
 
     return { success: true };
   } catch (err) {
@@ -85,16 +91,6 @@ export async function updateWatchlistItemAction(id: string, payload: Record<stri
   try {
     const user = await getSessionUser();
     const db = await getDb();
-
-    // Check ownership
-    const existing = await db.collection("watchlist").findOne({
-      _id: new ObjectId(id),
-      userId: user.id,
-    });
-
-    if (!existing) {
-      return { success: false, error: "Watchlist item not found" };
-    }
 
     const updateData: Record<string, unknown> = { updatedAt: new Date() };
 
@@ -123,23 +119,32 @@ export async function updateWatchlistItemAction(id: string, payload: Record<stri
     }
 
     if (Object.keys(updateOp).length > 0) {
-      await db.collection("watchlist").updateOne(
-        { _id: new ObjectId(id) },
+      const result = await db.collection("watchlist").updateOne(
+        { _id: new ObjectId(id), userId: user.id },
         updateOp
       );
 
-      // If status was changed, trigger an immediate metadata sync
+      if (result.matchedCount === 0) {
+        return { success: false, error: "Watchlist item not found" };
+      }
+
+      // If status was changed, trigger metadata sync off the critical path
       if ("status" in payload) {
-        try {
-          await WatchlistService.syncItemById(id);
-        } catch (err) {
-          console.error("Failed to sync watchlist item metadata on update:", err);
-        }
+        const userId = user.id;
+        after(async () => {
+          try {
+            await WatchlistService.syncItemById(id);
+            revalidateTag(`watchlist-${userId}`, "max");
+            revalidateTag(`dashboard-body-${userId}`, "max");
+          } catch (err) {
+            console.error("Failed to sync watchlist item metadata on update:", err);
+          }
+        });
       }
     }
 
-    updateTag("watchlist");
     updateTag(`watchlist-${user.id}`);
+    updateTag(`dashboard-body-${user.id}`);
 
     return { success: true };
   } catch (err) {

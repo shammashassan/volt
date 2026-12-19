@@ -8,51 +8,59 @@ import Link from 'next/link';
 import { getWatchlistAction } from '@/lib/queries/watchlist';
 import { WatchlistItem } from '@/types/watchlist';
 
-export function WatchlistUpcomingCard() {
-  const [items, setItems] = useState<WatchlistItem[]>([]);
-  const [loaded, setLoaded] = useState(false);
+function filterUpcomingItems(data: WatchlistItem[]) {
+  const now = new Date();
+  return data.filter(item => {
+    const isMovie = item.type === 'movie';
+    const isEpisodic = item.type === 'series' || item.type === 'anime';
+
+    if (isMovie) {
+      const releaseDate = item.metadata?.releaseDate;
+      return (
+        item.status === 'planned' &&
+        releaseDate &&
+        new Date(new Date(releaseDate).setUTCHours(23, 59, 59, 999)) > now
+      );
+    }
+    if (isEpisodic) {
+      const nextEpisodeDate = item.metadata?.nextEpisodeDate;
+      return (
+        item.status === 'watching' &&
+        nextEpisodeDate &&
+        new Date(new Date(nextEpisodeDate).setUTCHours(23, 59, 59, 999)) > now
+      );
+    }
+    return false;
+  }).sort((a, b) => {
+    const dateA = a.type === 'movie' ? a.metadata?.releaseDate : a.metadata?.nextEpisodeDate;
+    const dateB = b.type === 'movie' ? b.metadata?.releaseDate : b.metadata?.nextEpisodeDate;
+    if (!dateA) return 1;
+    if (!dateB) return -1;
+    return new Date(dateA).getTime() - new Date(dateB).getTime();
+  });
+}
+
+export function WatchlistUpcomingCard({ initialItems }: { initialItems?: WatchlistItem[] }) {
+  const [items, setItems] = useState<WatchlistItem[]>(() =>
+    initialItems ? filterUpcomingItems(initialItems) : []
+  );
+  const [loaded, setLoaded] = useState(Boolean(initialItems));
 
   useEffect(() => {
+    if (initialItems) {
+      setItems(filterUpcomingItems(initialItems));
+      setLoaded(true);
+      return;
+    }
     async function load() {
       const res = await getWatchlistAction();
       if (res.success && res.data) {
-        const now = new Date();
-        const upcoming = res.data.filter(
-          item => {
-            const isMovie = item.type === 'movie';
-            const isEpisodic = item.type === 'series' || item.type === 'anime';
-
-            if (isMovie) {
-              const releaseDate = item.metadata?.releaseDate;
-              return (
-                item.status === 'planned' &&
-                releaseDate &&
-                new Date(new Date(releaseDate).setUTCHours(23, 59, 59, 999)) > now
-              );
-            }
-            if (isEpisodic) {
-              const nextEpisodeDate = item.metadata?.nextEpisodeDate;
-              return (
-                item.status === 'watching' &&
-                nextEpisodeDate &&
-                new Date(new Date(nextEpisodeDate).setUTCHours(23, 59, 59, 999)) > now
-              );
-            }
-            return false;
-          }
-        ).sort((a, b) => {
-          const dateA = a.type === 'movie' ? a.metadata?.releaseDate : a.metadata?.nextEpisodeDate;
-          const dateB = b.type === 'movie' ? b.metadata?.releaseDate : b.metadata?.nextEpisodeDate;
-          if (!dateA) return 1;
-          if (!dateB) return -1;
-          return new Date(dateA).getTime() - new Date(dateB).getTime();
-        });
-        setItems(upcoming);
+        setItems(filterUpcomingItems(res.data));
       }
       setLoaded(true);
     }
     load();
-  }, []);
+  }, [initialItems]);
 
   return (
     <Card size="sm" className="h-full flex flex-col">

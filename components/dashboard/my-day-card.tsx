@@ -10,25 +10,35 @@ import { getRemindersAction, updateReminderAction } from '@/lib/actions/reminder
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
-export function MyDayCard() {
+function filterTodayReminders(data: Reminder[]) {
+  const todayStr = new Date().toDateString();
+  return data.filter(
+    r => r.status === 'pending' && new Date(r.triggerAt).toDateString() === todayStr
+  );
+}
+
+export function MyDayCard({ initialReminders }: { initialReminders?: Reminder[] }) {
   const router = useRouter();
-  const [reminders, setReminders] = useState<Reminder[]>([]);
-  const [loaded, setLoaded] = useState(false);
+  const [reminders, setReminders] = useState<Reminder[]>(() =>
+    initialReminders ? filterTodayReminders(initialReminders) : []
+  );
+  const [loaded, setLoaded] = useState(Boolean(initialReminders));
 
   useEffect(() => {
+    if (initialReminders) {
+      setReminders(filterTodayReminders(initialReminders));
+      setLoaded(true);
+      return;
+    }
     async function load() {
       const res = await getRemindersAction();
       if (res.success && res.data) {
-        const todayStr = new Date().toDateString();
-        const todayReminders = res.data.filter(
-          r => r.status === 'pending' && new Date(r.triggerAt).toDateString() === todayStr
-        );
-        setReminders(todayReminders);
+        setReminders(filterTodayReminders(res.data));
       }
       setLoaded(true);
     }
     load();
-  }, []);
+  }, [initialReminders]);
 
   const handleChecked = async (id: string) => {
     const res = await updateReminderAction(id, { status: 'completed' });

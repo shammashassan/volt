@@ -6,7 +6,7 @@ import { cacheLife, cacheTag } from "next/cache";
 
 export const getCollections = cache(async (userId: string): Promise<Collection[]> => {
   "use cache";
-  cacheTag("collections", `collections-${userId}`);
+  cacheTag(`collections-${userId}`);
   cacheLife("hours");
 
   const db = await getDb();
@@ -26,6 +26,10 @@ export const getCollections = cache(async (userId: string): Promise<Collection[]
 });
 
 export const getCollectionById = cache(async (id: string, userId: string): Promise<Collection | null> => {
+  "use cache";
+  cacheTag(`collections-${userId}`);
+  cacheLife("hours");
+
   const db = await getDb();
   const query: Record<string, unknown> = { userId };
   if (ObjectId.isValid(id)) {

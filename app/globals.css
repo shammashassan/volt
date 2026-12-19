@@ -137,3 +137,28 @@
     display: none;
   }
 }
+
+.spotlight-radial {
+  background: radial-gradient(circle, rgba(120, 119, 198, 0.15) 0%, transparent 65%);
+}
+
+.glow-indigo-soft {
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.04) 0%, transparent 70%);
+}
+
+.glow-indigo-mid {
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.06) 0%, transparent 70%);
+}
+
+.glow-indigo-faint {
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.03) 0%, transparent 70%);
+}
+
+.card-perf {
+  will-change: transform;
+}
+
+.card-glow {
+  box-shadow: 0 24px 48px -12px hsl(var(--primary) / 0.18);
+  background: radial-gradient(circle at 50% 0%, hsl(var(--primary) / 0.06), transparent 70%);
+}

@@ -89,20 +89,15 @@ export function WatchlistDetailDialog({
         {/* Bleed header */}
         <div className="relative w-full overflow-hidden shrink-0">
           {meta?.posterUrl && (
-            <div
-              className="absolute inset-0 scale-110"
-              style={{
-                backgroundImage: `url(${meta.posterUrl})`,
-                backgroundSize: "cover",
-                backgroundPosition: "center top",
-                filter: "blur(32px) brightness(0.3) saturate(1.6)",
-                willChange: "transform",
-                transform: "translateZ(0)",
-              }}
+            <img
+              src={meta.posterUrl}
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 size-full object-cover object-top scale-110 blur-2xl brightness-[0.3] saturate-[1.6] will-change-transform transform-gpu pointer-events-none"
             />
           )}
           {!meta?.posterUrl && <div className="absolute inset-0 bg-muted/40" />}
-          <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-popover to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-12 bg-linear-to-t from-popover to-transparent" />
 
           <div className="relative z-10 flex items-end gap-3.5 px-4 sm:px-5 pt-8 pb-4 sm:pb-5">
             {/* Poster thumbnail */}

@@ -15,12 +15,7 @@ export default function PrivacyPage() {
       {/* Background Elements */}
       <div className="absolute inset-0 -z-10 overflow-hidden">
         <div className="absolute inset-0 opacity-20 dark:opacity-35 bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:24px_24px]" />
-        <div 
-          className="absolute left-1/2 top-10 h-[600px] w-[600px] -translate-x-1/2 rounded-full will-change-transform"
-          style={{
-            background: 'radial-gradient(circle, rgba(99,102,241,0.04) 0%, transparent 70%)',
-          }}
-        />
+        <div className="glow-indigo-soft absolute left-1/2 top-10 h-[600px] w-[600px] -translate-x-1/2 rounded-full will-change-transform" />
       </div>
 
       <div className="w-full max-w-3xl">

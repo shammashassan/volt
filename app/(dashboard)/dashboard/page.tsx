@@ -1,10 +1,12 @@
-import { redirect } from "next/navigation"
+import { Suspense } from "react"
 import type { Metadata } from "next"
 import { cacheLife, cacheTag } from "next/cache"
-import { getSessionUser } from "@/lib/auth-utils"
+import { requireAuth } from "@/lib/auth-utils"
 import { getDb } from "@/lib/db"
 import { getStats, getFavorites } from "@/lib/queries/dashboard"
 import { getCategoriesWithCounts } from "@/lib/queries/categories"
+import { getCachedReminders } from "@/lib/queries/reminders"
+import { getCachedWatchlist } from "@/lib/queries/watchlist-cached"
 import {
   getRecentlyViewed,
   getRecentlyAdded,
@@ -14,6 +16,7 @@ import {
   getSpotlightResource
 } from "@/lib/queries/resources"
 import { WorkspaceBento } from "@/components/dashboard/workspace-bento"
+import DashboardLoading from "./loading"
 
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -27,37 +30,6 @@ async function getUnreadNotificationsCount(userId: string) {
     readAt: { $exists: false },
     dismissedAt: { $exists: false },
     deletedAt: { $exists: false },
-  })
-}
-
-async function getPendingRemindersCount(userId: string) {
-  const db = await getDb()
-  return db.collection("reminders").countDocuments({
-    userId,
-    status: "pending",
-    deletedAt: { $exists: false },
-  })
-}
-
-async function getUpcomingReleasesCount(userId: string) {
-  const db = await getDb()
-  const now = new Date()
-  const nowStr = now.toISOString().split("T")[0]
-  return db.collection("watchlist").countDocuments({
-    userId,
-    deletedAt: { $exists: false },
-    $or: [
-      {
-        type: 'movie',
-        status: 'planned',
-        'metadata.releaseDate': { $gt: nowStr }
-      },
-      {
-        type: { $in: ['series', 'anime'] },
-        status: 'watching',
-        'metadata.nextEpisodeDate': { $gt: nowStr }
-      }
-    ]
   })
 }
 
@@ -83,8 +55,8 @@ async function WorkspaceDashboardBody({
     recommended,
     spotlight,
     unreadNotifications,
-    remindersCount,
-    releasesCount,
+    reminders,
+    watchlist,
   ] = await Promise.all([
     getStats(userId),
     getFavorites(userId),
@@ -96,9 +68,31 @@ async function WorkspaceDashboardBody({
     getRecommendedResources(userId, 3),
     getSpotlightResource(userId),
     getUnreadNotificationsCount(userId),
-    getPendingRemindersCount(userId),
-    getUpcomingReleasesCount(userId),
+    getCachedReminders(userId),
+    getCachedWatchlist(userId),
   ])
+
+  const now = new Date()
+  const remindersCount = reminders.filter((r) => r.status === "pending").length
+  const releasesCount = watchlist.filter((item) => {
+    if (item.type === "movie") {
+      const releaseDate = item.metadata?.releaseDate
+      return (
+        item.status === "planned" &&
+        Boolean(releaseDate) &&
+        new Date(new Date(releaseDate as string).setUTCHours(23, 59, 59, 999)) > now
+      )
+    }
+    if (item.type === "series" || item.type === "anime") {
+      const nextEpisodeDate = item.metadata?.nextEpisodeDate
+      return (
+        item.status === "watching" &&
+        Boolean(nextEpisodeDate) &&
+        new Date(new Date(nextEpisodeDate as string).setUTCHours(23, 59, 59, 999)) > now
+      )
+    }
+    return false
+  }).length
 
   return (
     <WorkspaceBento
@@ -117,24 +111,28 @@ async function WorkspaceDashboardBody({
       unreadNotifications={unreadNotifications}
       remindersCount={remindersCount}
       releasesCount={releasesCount}
+      reminders={reminders}
+      watchlist={watchlist}
     />
   )
 }
 
-export default async function DashboardPage() {
-  let user: { id: string; name?: string | null }
-  try {
-    user = await getSessionUser()
-  } catch {
-    redirect("/login")
-  }
+async function DashboardDataSection() {
+  const session = await requireAuth()
+  return (
+    <WorkspaceDashboardBody
+      userId={session.user.id}
+      userName={session.user.name || "Developer"}
+    />
+  )
+}
 
+export default function DashboardPage() {
   return (
     <div className="@container/main flex flex-1 flex-col gap-6 pb-2">
-      <WorkspaceDashboardBody
-        userId={user.id}
-        userName={user.name || "Developer"}
-      />
+      <Suspense fallback={<DashboardLoading />}>
+        <DashboardDataSection />
+      </Suspense>
     </div>
   )
 }

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
 import { toast } from "@/components/ui/toast";
 import {
@@ -453,7 +454,7 @@ export function ShareClient({
                 <Button variant="outline" size="sm" onClick={() => setStatus("idle")}>
                   Enter URL Manually
                 </Button>
-                <Button size="sm" onClick={() => router.push("/")}>
+                <Button size="sm" render={<Link href="/dashboard" />} nativeButton={false}>
                   Go to Dashboard
                 </Button>
               </div>
@@ -671,7 +672,8 @@ export function ShareClient({
                     variant="ghost"
                     size="sm"
                     className="flex-1"
-                    onClick={() => router.push("/resources")}
+                    render={<Link href="/resources" />}
+                    nativeButton={false}
                   >
                     Keep in Inbox
                   </Button>
