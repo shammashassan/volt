@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 export default function NotesLoading() {
   return (
-    <div className="h-[calc(100dvh-var(--header-height))] border-t border-border overflow-hidden flex animate-pulse">
+    <div className="h-[calc(100dvh-var(--header-height))] border-t border-border overflow-hidden flex">
       {/* Sidebar / List Panel Skeleton */}
       <div className="w-[28%] border-r border-border flex flex-col h-full bg-muted/10 hidden md:flex">
         {/* Header */}

@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 export default function ProjectDetailLoading() {
   return (
-    <div className="flex flex-1 flex-col gap-6 pb-12 animate-pulse">
+    <div className="flex flex-1 flex-col gap-6 pb-12">
       {/* Header section skeleton */}
       <section className="px-4 pt-8 lg:px-6">
         <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-6 max-w-7xl">

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Skeleton } from '@/components/ui/skeleton';
 import { CalendarDays, CheckCircle2 } from 'lucide-react';
 import { Reminder } from '@/types/reminder';
 import { getRemindersAction, updateReminderAction } from '@/lib/actions/reminders';
@@ -71,7 +72,7 @@ export function MyDayCard({ initialReminders }: { initialReminders?: Reminder[] 
         {!loaded ? (
           <div className="flex flex-col gap-1.5">
             {[1, 2, 3].map(i => (
-              <div key={i} className="h-8 animate-pulse rounded-md border border-border/30 bg-muted/20" />
+              <Skeleton key={i} className="h-8 w-full" />
             ))}
           </div>
         ) : reminders.length === 0 ? (

@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 export default function SettingsLoading() {
   return (
-    <div className="flex flex-1 flex-col gap-8 pb-12 px-4 pt-8 lg:px-8 max-w-5xl mx-auto w-full animate-pulse">
+    <div className="flex flex-1 flex-col gap-8 pb-12 px-4 pt-8 lg:px-8 max-w-5xl mx-auto w-full">
       {/* Header */}
       <div className="space-y-2">
         <Skeleton className="h-9 w-56" />

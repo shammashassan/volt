@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Film, Calendar, Telescope } from 'lucide-react';
 import Link from 'next/link';
 import { getWatchlistAction } from '@/lib/queries/watchlist';
@@ -89,8 +90,8 @@ export function WatchlistUpcomingCard({ initialItems }: { initialItems?: Watchli
           <div className="flex flex-col gap-1.5">
             {[1, 2, 3].map(i => (
               <div key={i} className="flex items-center justify-between rounded-md border border-border/30 bg-muted/10 px-2.5 py-2">
-                <div className="h-2.5 w-28 animate-pulse rounded bg-muted/40" />
-                <div className="h-2 w-12 animate-pulse rounded bg-muted/30" />
+                <Skeleton className="h-2.5 w-28" />
+                <Skeleton className="h-2 w-12" />
               </div>
             ))}
           </div>

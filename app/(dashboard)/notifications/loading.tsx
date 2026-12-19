@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 export default function NotificationsLoading() {
   return (
-    <div className="flex flex-1 flex-col gap-6 pb-12 animate-pulse w-full min-w-0">
+    <div className="flex flex-1 flex-col gap-6 pb-12 w-full min-w-0">
       {/* Header section */}
       <section className="px-4 pt-8 lg:px-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between max-w-7xl">

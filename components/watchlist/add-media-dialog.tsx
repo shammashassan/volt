@@ -13,6 +13,7 @@ import {
 import { SearchResult } from "@/types/watchlist";
 import { Film } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface AddMediaDialogProps {
   open: boolean;
@@ -90,13 +91,13 @@ export function AddMediaDialog({ open, onOpenChange, onSelect }: AddMediaDialogP
       />
       <CommandList className="max-h-[35vh] sm:max-h-[280px] overflow-y-auto">
         {loading && (
-          <div className="p-4 space-y-3">
+          <div className="flex flex-col gap-3 p-4">
             {Array.from({ length: 3 }).map((_, idx) => (
-              <div key={idx} className="flex gap-3 items-center animate-pulse">
-                <div className="h-12 w-8 bg-muted rounded" />
-                <div className="space-y-1.5 flex-1">
-                  <div className="h-3.5 bg-muted rounded w-2/3" />
-                  <div className="h-2.5 bg-muted rounded w-1/4" />
+              <div key={idx} className="flex items-center gap-3">
+                <Skeleton className="h-12 w-8 shrink-0" />
+                <div className="flex flex-1 flex-col gap-1.5">
+                  <Skeleton className="h-3.5 w-2/3" />
+                  <Skeleton className="h-2.5 w-1/4" />
                 </div>
               </div>
             ))}
