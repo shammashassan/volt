@@ -134,7 +134,7 @@ export function RecentlyAddedCarousel({ resources }: RecentlyAddedCarouselProps)
                                 key={resource.id || resource._id?.toString()}
                                 className="basis-full sm:basis-1/2"
                             >
-                                <div className="p-1">
+                                <div className="h-full p-1">
                                     <ResourceCard
                                         resource={resource}
                                         priority={index < 2}

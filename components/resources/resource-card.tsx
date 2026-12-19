@@ -380,7 +380,7 @@ const ResourceCardComponent = function ResourceCardComponent<
   }, [resourceId])
 
   const content = (
-    <Card className="relative overflow-hidden">
+    <Card className="relative h-full overflow-hidden">
       <div className="-mt-(--card-spacing) relative aspect-video w-full overflow-hidden bg-muted/30 will-change-transform shrink-0">
         {(isLoading || !hasBeenVisible) && (
           <Skeleton className="absolute inset-0 z-40" />
@@ -419,7 +419,7 @@ const ResourceCardComponent = function ResourceCardComponent<
           <CardTitle>
             <span className="line-clamp-1 text-base font-semibold tracking-tight text-foreground/90 transition-colors group-hover:text-primary">{resource.title}</span>
           </CardTitle>
-          <p className="line-clamp-2 text-[11px] leading-tight text-muted-foreground/70">
+          <p className="line-clamp-2 min-h-7 text-[11px] leading-tight text-muted-foreground/70">
             {resource.description}
           </p>
         </div>
@@ -435,7 +435,7 @@ const ResourceCardComponent = function ResourceCardComponent<
           handleTrack()
           onClick(e)
         }}
-        className="block group focus-visible:outline-hidden"
+        className="block h-full group focus-visible:outline-hidden"
       >
         {content}
       </div>
@@ -444,7 +444,7 @@ const ResourceCardComponent = function ResourceCardComponent<
 
   if (disableRedirect) {
     return (
-      <div ref={(node) => { containerRef.current = node }} className="block group focus-visible:outline-hidden">
+      <div ref={(node) => { containerRef.current = node }} className="block h-full group focus-visible:outline-hidden">
         {content}
       </div>
     )
@@ -455,7 +455,7 @@ const ResourceCardComponent = function ResourceCardComponent<
       ref={(node) => { containerRef.current = node }}
       {...externalProps}
       onClick={handleTrack}
-      className="block group focus-visible:outline-hidden"
+      className="block h-full group focus-visible:outline-hidden"
     >
       {content}
     </a>
